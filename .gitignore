@@ -1,0 +1,14 @@
+# Keys, chats, logs and bot memory never leave this Mac
+private/
+/data/
+*.env
+*.pem
+*.key
+*.log
+*.jsonl
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store

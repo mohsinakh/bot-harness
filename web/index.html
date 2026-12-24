@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Bot harness</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<p id="offline" role="alert" hidden>The harness is not answering. This page keeps trying and carries on when it is back.</p>
+
+<div id="app">
+  <nav id="sidebar" aria-label="Bots and status">
+    <div class="side-head">
+      <h2>Bots</h2>
+      <button id="new-bot" type="button" class="primary">New bot</button>
+    </div>
+    <ul id="bot-list"></ul>
+    <section id="status" aria-label="Harness status"></section>
+  </nav>
+
+  <main id="main">
+    <header id="bar">
+      <button id="open-bots" type="button" class="phone-only">Bots</button>
+      <div class="bar-title">
+        <h1 id="bot-name">Bot harness</h1>
+        <p id="bot-status" role="status"></p>
+      </div>
+      <button id="toggle-panel" type="button" aria-controls="panel" aria-expanded="false" hidden>Details</button>
+    </header>
+
+    <div id="body">
+      <section id="empty" hidden></section>
+
+      <section id="chat" aria-label="Chat" hidden>
+        <div id="scroller" tabindex="0" role="region" aria-label="Messages">
+          <div id="log" role="log" aria-live="polite" aria-relevant="additions"></div>
+          <div id="live"></div>
+        </div>
+        <button id="jump" type="button" hidden>New messages below</button>
+        <form id="composer">
+          <p id="composer-error" class="error-text" role="alert" hidden></p>
+          <div class="composer-row">
+            <label class="visually-hidden" for="composer-text">Message</label>
+            <textarea id="composer-text" rows="1" maxlength="20000" aria-describedby="composer-hint"></textarea>
+            <button id="send" type="submit" class="primary">Send</button>
+          </div>
+          <p id="composer-hint" class="hint"></p>
+        </form>
+      </section>
+
+      <aside id="panel" aria-label="Bot details" hidden>
+        <div id="tabs" role="tablist" aria-label="Bot details">
+          <button type="button" role="tab" id="tab-actions" aria-controls="pane">Actions</button>
+          <button type="button" role="tab" id="tab-schedules" aria-controls="pane">Schedules</button>
+          <button type="button" role="tab" id="tab-scripts" aria-controls="pane">Scripts</button>
+          <button type="button" role="tab" id="tab-log" aria-controls="pane">Log</button>
+        </div>
+        <div id="pane" role="tabpanel" tabindex="0"></div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<dialog id="create" aria-labelledby="create-title">
+  <form id="create-form" novalidate>
+    <h2 id="create-title">New bot</h2>
+    <p class="hint">Both fields are optional. Anything unclear is settled in the chat.</p>
+    <label for="create-name">Name</label>
+    <input id="create-name" type="text" maxlength="60" autocomplete="off">
+    <label for="create-purpose">What should it do?</label>
+    <textarea id="create-purpose" rows="5" maxlength="8000"></textarea>
+    <div id="ideas" role="group" aria-label="Example ideas"></div>
+    <p id="create-error" class="error-text" role="alert" hidden></p>
+    <div class="buttons">
+      <button type="button" id="create-cancel">Cancel</button>
+      <button type="submit" id="create-submit" class="primary">Create</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="remove" aria-labelledby="remove-title">
+  <form id="remove-form">
+    <h2 id="remove-title">Move this bot to the trash?</h2>
+    <p id="remove-text"></p>
+    <p id="remove-error" class="error-text" role="alert" hidden></p>
+    <div class="buttons">
+      <button type="button" id="remove-cancel">Cancel</button>
+      <button type="submit" id="remove-submit" class="danger">Move to trash</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
