@@ -24,6 +24,9 @@ strip = true
 [profile.release.package.laya] # reading a message is a lot of arithmetic
 opt-level = 3
 
+[profile.release.package.harness] # and so is training a bot's decision
+opt-level = 3
+
 [profile.dev.package.laya]
 opt-level = 3
 
