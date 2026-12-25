@@ -86,7 +86,7 @@ fn decisions(h: &Harness) -> Vec<Finding> {
             Err(e) => row(what, "bad", e, if d.reads_layers() { "Choose the folder with Laya's weights again. Until then the LLM decides what is not clear." } else if d.name() == "Laya" { "Start it with laya-serve, or clear its address. Until then the LLM decides what is not clear." } else { "Test the Jev key. Until then the LLM decides what is not clear." }, "decisions"),
         }],
         None if h.home.settings().engine.kind == EngineKind::Llm => vec![row(what, "ok", "The built-in classifier decides clear messages, the LLM the rest.", "", "decisions")],
-        None => vec![row(what, "note", "Neither Jev nor Laya is connected: the built-in classifier decides clear messages, the LLM the rest.", "With a Jev key or a running Laya, fewer messages need the LLM.", "decisions")],
+        None => vec![row(what, "note", "Neither Jev nor Laya is connected: the built-in classifier decides clear messages, the LLM the rest.", "With a Jev key or Laya, fewer messages need the LLM.", "decisions")],
     }
 }
 

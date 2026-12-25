@@ -77,7 +77,7 @@ function drawModel() {
 // ---------- who decides ----------
 function drawDecisions() { page.groups.decisions.replaceChildren(h("div", { style: "padding-top:12px" }, deciderChooser(() => reload()))); }
 
-/** Jev by key, Laya by address, or the LLM. Also on the first page. */
+/** Jev by key, Laya by folder or address, or the LLM. Also on the first page. */
 export function deciderChooser(changed) {
   const d = app.status.decisions;
   const box = h("div", { class: "need" });
@@ -89,17 +89,21 @@ export function deciderChooser(changed) {
     jev: () => [h("div", {}, "Jev is a hosted decision model by Typesafe AI. It gets the message, the names of the bot's actions and nothing else."), secretField(d.jev_key, async (a) => { if (a.works || d.kind === "laya" || d.kind === "llm") await call("decisions_set", { kind: "auto" }).catch(() => {}); await fresh(); }), aboutKey(d.jev_key),
       d.jev_key.set ? h("div", { class: "acts" }, h("span", { class: `state ${d.jev_key.status}` }, d.jev_key.said || STATE[d.jev_key.status])) : null],
     laya: () => {
-      const url = h("input", { class: "field", value: d.laya_url || d.usual_laya_url, "aria-label": "Address of Laya", spellcheck: false });
-      return [h("div", {}, "Laya is the open model. Start it with ", h("code", {}, "pip install laya-serve"), " and ", h("code", {}, "laya-serve"), ", and nothing leaves this computer."),
-        h("div", { class: "secret" }, url, busyButton("Connect", async () => { try { await call("decisions_set", { laya_url: url.value, kind: d.jev_key.set ? "laya" : "auto" }); tell("Laya answers.", true); await fresh(); } catch (e) { tell(e.message); } }, { class: "btn" }))];
+      const use = (input, what) => busyButton("Use", async () => { try { await call("decisions_set", { [what]: input.value, kind: d.jev_key.set ? "laya" : "auto" }); await fresh(); } catch (e) { tell(e.message); } }, { class: "btn" });
+      const folder = h("input", { class: "field", value: d.laya_folder, placeholder: "The folder with model.safetensors", "aria-label": "Folder with Laya", spellcheck: false });
+      const url = h("input", { class: "field", value: d.laya_url || d.usual_laya_url, "aria-label": "Address of a Laya server", spellcheck: false });
+      return [h("div", {}, "Laya is the open model. It runs inside this app, and nothing leaves this computer. Choose the folder that you downloaded it to (laya-multilingual)."),
+        h("div", { class: "secret" }, folder, desktop ? button("Choose…", async () => { const p = await pickFolder(); if (p) folder.value = p; }, { class: "btn" }) : null, use(folder, "laya_folder")),
+        d.laya_folder ? h("div", { class: "acts" }, busyButton("Stop using it", async () => { await call("decisions_set", { laya_folder: "" }); await fresh(); }, { class: "btn quiet" })) : null,
+        h("details", { open: !d.laya_folder && !!d.laya_url }, h("summary", {}, "Or use a Laya server"), h("div", {}, "It gives the app less to go by than Laya inside the app, so more messages go to the LLM."), h("div", { class: "secret" }, url, use(url, "laya_url")))];
     },
     llm: () => [h("div", {}, "Clear messages are decided by a small classifier inside the app, everything else by the LLM. It works without anything else, but it is slower and uses the LLM more often."),
       d.kind !== "llm" && d.using.id !== "llm" ? h("div", {}, busyButton("Use the LLM only", async () => { await call("decisions_set", { kind: "llm" }); await fresh(); }, { class: "btn" })) : null],
   };
-  const draw = () => box.replaceChildren(h("div", { class: "opts" }, [["jev", "Jev"], ["laya", "Laya"], ["llm", "LLM"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(k === tab), onclick: () => { tab = k; said.textContent = ""; draw(); if (k === "laya" && !d.laya_url) look(); } }, t, d.using.id === k ? h("span", { class: "note" }, d.trouble ? " off" : " in use") : ""))), ...[parts[tab]()].flat().filter(Boolean), said);
+  const draw = () => box.replaceChildren(h("div", { class: "opts" }, [["jev", "Jev"], ["laya", "Laya"], ["llm", "LLM"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(k === tab), onclick: () => { tab = k; said.textContent = ""; draw(); if (k === "laya" && !d.laya_url && !d.laya_folder) look(); } }, t, d.using.id === k ? h("span", { class: "note" }, d.trouble ? " off" : " in use") : ""))), ...[parts[tab]()].flat().filter(Boolean), said);
   async function look() {
     tell("Looking for Laya on this computer…", true);
-    try { const a = await call("laya_find"); tell(a.said, true); await fresh(); } catch { tell("Laya does not run on this computer yet, at least not at its usual address."); }
+    try { const a = await call("laya_find"); tell(a.said, true); await fresh(); } catch { tell("Laya was not found in its usual places. Choose its folder."); }
   }
   draw();
   if (d.trouble && tab === d.using.id) tell(`${d.trouble}. Until then the LLM decides.`.replace("..", "."));
