@@ -66,6 +66,9 @@ fn a_running_laya_is_found_and_used() {
     net.at("http://127.0.0.1:8000/health", reply(200, &json!({"status": "ok", "device": "mps"})));
     assert_eq!(app.call("laya_find", json!({})).unwrap()["said"], "Laya answers on mps.");
     assert_eq!(app.call("decisions", json!({})).unwrap()["using"]["id"], "laya");
+    assert_eq!(app.call("decisions_check", json!({})).unwrap()["trouble"], "");
+    net.at("http://127.0.0.1:8000/health", reply(503, &json!({})));
+    assert!(app.call("decisions_check", json!({})).unwrap()["trouble"].as_str().unwrap().starts_with("Laya answered with an error"));
 }
 
 // ---------- models ----------

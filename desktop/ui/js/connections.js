@@ -30,6 +30,8 @@ export async function open(main, section) {
   group("health", "Health check", "tests everything above, file permissions and every bot");
   health([]);
   await reload();
+  const before = app.status.decisions.trouble;
+  call("decisions_check").then(async (d) => { if (d.trouble !== before) { await refresh(); if (page) drawDecisions(); } }).catch(() => {});
   if (section) document.getElementById(`at-${section}`)?.scrollIntoView({ block: "start" });
 }
 export function leave() { page = null; clearTimeout(waiting); }
@@ -94,12 +96,13 @@ export function deciderChooser(changed) {
     llm: () => [h("div", {}, "Clear messages are decided by a small classifier inside the app, everything else by the LLM. It works without anything else, but it is slower and uses the LLM more often."),
       d.kind !== "llm" && d.using.id !== "llm" ? h("div", {}, busyButton("Use the LLM only", async () => { await call("decisions_set", { kind: "llm" }); await fresh(); }, { class: "btn" })) : null],
   };
-  const draw = () => box.replaceChildren(h("div", { class: "opts" }, [["jev", "Jev"], ["laya", "Laya"], ["llm", "LLM"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(k === tab), onclick: () => { tab = k; said.textContent = ""; draw(); if (k === "laya" && !d.laya_url) look(); } }, t, d.using.id === k ? h("span", { class: "note" }, " in use") : ""))), ...[parts[tab]()].flat().filter(Boolean), said);
+  const draw = () => box.replaceChildren(h("div", { class: "opts" }, [["jev", "Jev"], ["laya", "Laya"], ["llm", "LLM"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(k === tab), onclick: () => { tab = k; said.textContent = ""; draw(); if (k === "laya" && !d.laya_url) look(); } }, t, d.using.id === k ? h("span", { class: "note" }, d.trouble ? " off" : " in use") : ""))), ...[parts[tab]()].flat().filter(Boolean), said);
   async function look() {
     tell("Looking for Laya on this computer…", true);
     try { const a = await call("laya_find"); tell(a.said, true); await fresh(); } catch { tell("Laya does not run on this computer yet, at least not at its usual address."); }
   }
   draw();
+  if (d.trouble && tab === d.using.id) tell(`${d.trouble}. Until then the LLM decides.`.replace("..", "."));
   return box;
 }
 

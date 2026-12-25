@@ -37,13 +37,13 @@ export function composer({ placeholder, value = "", rows = 1, send, stop = null,
     if ("busy" in state) busy = state.busy;
     draw();
     const s = app.status;
-    const now = JSON.stringify([s?.model, s?.decisions.using]);
+    const now = JSON.stringify([s?.model, s?.decisions.using, s?.decisions.trouble]);
     if (now === shown) return;
     shown = now;
     model.replaceChildren(modelButton());
     const u = s?.decisions.using;
-    decides.replaceChildren(icon("spark", 13), h("span", {}, u?.id === "llm" ? "LLM decides" : `${u?.name} decides`));
-    decides.title = u?.about ?? "";
+    decides.replaceChildren(icon("spark", 13), h("span", {}, u?.id === "llm" ? "LLM decides" : s.decisions.trouble ? `${u?.name} is off, LLM decides` : `${u?.name} decides`));
+    decides.title = s?.decisions.trouble || (u?.about ?? "");
   }
   update();
   requestAnimationFrame(fit);

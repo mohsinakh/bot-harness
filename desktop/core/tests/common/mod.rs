@@ -57,7 +57,8 @@ pub fn with(mut r: Response, name: &str, value: &str) -> Response {
 
 /// An empty folder for one test.
 pub fn home() -> Home {
-    let dir = std::env::temp_dir().join("bot-harness-tests").join(harness::home::random_hex(8));
+    // Not the system's folder for temporary files: on Windows that is inside AppData, which no bot may use.
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("bot-harness-tests").join(harness::home::random_hex(8));
     std::fs::create_dir_all(&dir).unwrap();
     Home::at(dir)
 }

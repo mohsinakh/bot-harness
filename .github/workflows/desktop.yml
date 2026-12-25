@@ -22,8 +22,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: desktop
+          cache-on-failure: true
       - name: Tests
-        run: cargo test -p harness --locked
+        run: cargo test -p harness --locked --no-fail-fast
       - name: Installer
         working-directory: desktop/app
         run: npx --yes @tauri-apps/cli@2.13.1 build --bundles nsis --ci

@@ -37,6 +37,8 @@ pub struct Inner {
     pub renewing: Mutex<()>,
     /// What each bot is busy with right now.
     pub doing: Mutex<HashMap<String, Doing>>,
+    /// Why Jev or Laya did not answer the last time. Empty: it did, or was not asked yet.
+    pub decider_trouble: Mutex<String>,
     /// Bots that the user told to stop.
     stopping: Mutex<HashSet<String>>,
 }
@@ -49,7 +51,7 @@ impl Harness {
     pub fn with(home: Home, net: Arc<dyn Net>, clock: impl Fn() -> DateTime<Local> + Send + Sync + 'static, sleep: impl Fn(Duration) + Send + Sync + 'static,
         open: impl Fn(&str) -> Result<(), String> + Send + Sync + 'static) -> Harness {
         Harness(Arc::new(Inner { home, net, clock: Box::new(clock), sleep: Box::new(sleep), open: Box::new(open), routers: Mutex::default(), catalogue: RwLock::default(),
-            lists: Mutex::default(), renewing: Mutex::default(), doing: Mutex::default(), stopping: Mutex::default() }))
+            lists: Mutex::default(), renewing: Mutex::default(), doing: Mutex::default(), decider_trouble: Mutex::default(), stopping: Mutex::default() }))
     }
     /// For parts that wait on their own thread.
     pub fn sleeper(&self) -> Box<dyn Fn(Duration) + Send + Sync> {

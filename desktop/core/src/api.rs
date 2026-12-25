@@ -58,6 +58,8 @@ impl App {
         self.recover();
         self.0.h.recover_mcp();
         self.0.scheduler.start();
+        let h = self.harness().clone();
+        std::thread::spawn(move || h.check_decider());
         self.learn_again();
     }
 
@@ -165,7 +167,7 @@ impl App {
             Some(Decider::Laya { url, .. }) => json!({"id": "laya", "name": "Laya", "about": url}),
             None => json!({"id": "llm", "name": "LLM", "about": "Clear messages are decided by the built-in classifier, the rest by the LLM."}),
         };
-        json!({"kind": e.kind, "laya_url": e.laya_url, "jev_model": e.jev_model, "using": using, "jev_key": h.key_row(JEV_KEY), "laya_key": h.key_row(LAYA_KEY), "usual_laya_url": LAYA_URL})
+        json!({"trouble": *h.decider_trouble.lock().unwrap(), "kind": e.kind, "laya_url": e.laya_url, "jev_model": e.jev_model, "using": using, "jev_key": h.key_row(JEV_KEY), "laya_key": h.key_row(LAYA_KEY), "usual_laya_url": LAYA_URL})
     }
 
     // ---------- the one door ----------
@@ -397,14 +399,17 @@ impl App {
                     s.engine.laya_url = url;
                 }
                 h.home.save_settings(&s)?;
+                h.decider_trouble.lock().unwrap().clear();
                 self.learn_again();
                 Ok(self.decisions())
             }
-            "decisions_test" => {
-                let d = h.decider().ok_or("Neither Jev nor Laya is connected. The LLM decides.")?;
-                let said = h.test_decider(&d)?;
-                self.learn_again();
-                Ok(json!({"said": said}))
+            // Is the one in use there? If it came back, bots that learned without it learn again.
+            "decisions_check" => {
+                h.check_decider();
+                if h.decider_trouble.lock().unwrap().is_empty() {
+                    self.learn_again();
+                }
+                Ok(self.decisions())
             }
             // Is Laya running on this computer at its usual address?
             "laya_find" => match h.test_decider(&Decider::Laya { url: LAYA_URL.into(), key: h.home.key(LAYA_KEY) }) {

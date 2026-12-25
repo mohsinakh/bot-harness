@@ -85,6 +85,11 @@ impl Harness {
         }
     }
 
+    /// Asks the one in use whether it is there, so that the app can say so before a message needs it.
+    pub fn check_decider(&self) {
+        *self.decider_trouble.lock().unwrap() = self.decider().and_then(|d| self.test_decider(&d).err()).unwrap_or_default();
+    }
+
     /// For each text, the probability of every option, in the order of the options.
     pub fn option_scores(&self, d: &Decider, spec: &RouterSpec, texts: &[String]) -> Result<Vec<Vec<f64>>, String> {
         let question = json!({"pick": {"type": "choice", "instructions": spec.instructions, "criteria": spec.options}});
@@ -127,6 +132,7 @@ impl Harness {
                 Ok(r) if r.status == 200 => {
                     self.home.log("decide.call", json!({"engine": d.id(), "path": path, "states": body["states"].as_array().map_or(1, Vec::len),
                         "ms": started.elapsed().as_millis() as u64, "attempt": attempt}));
+                    self.decider_trouble.lock().unwrap().clear();
                     return r.json().ok_or_else(|| format!("{} answered with something that is not JSON.", d.name()));
                 }
                 Ok(r) => {
@@ -139,6 +145,7 @@ impl Harness {
                 Some(w) => (self.sleep)(std::time::Duration::from_secs_f64(w)),
                 None => {
                     self.home.log("error", json!({"where": "decide", "engine": d.id(), "error": error, "attempt": attempt}));
+                    self.decider_trouble.lock().unwrap().clone_from(&error);
                     return Err(error);
                 }
             }
