@@ -52,7 +52,9 @@ The app asks for two things before the first bot. Both can be changed later unde
    plan that is enough to try the app. The size of the model's context window is picked up by itself.
 2. **Who decides what a message needs.** Any of these works:
    - **Jev:** paste a key.
-   - **Laya:** the open model, on your own computer. Run `pip install laya-serve`, then `laya-serve`, and the app finds it.
+   - **Laya:** the open model, inside the app. Download the folder
+     [laya-multilingual](https://huggingface.co/convaiinnovations/laya-multilingual) (about 680 MB) and choose it in the app.
+     A running `laya-serve` works too.
    - **Neither:** a small built-in classifier takes the clear messages and the LLM takes the rest.
 
 ## Use it

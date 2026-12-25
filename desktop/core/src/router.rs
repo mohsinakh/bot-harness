@@ -279,7 +279,7 @@ fn learn(spec: &RouterSpec, engine: &str, readings: Option<&[Reading]>) -> Optio
     }
     let weak: Vec<usize> = (0..labels.len()).filter(|c| count(*c) < MIN_EXAMPLES).collect();
     let fit = |readings: Option<&[Reading]>| {
-        let all = texts_to_read(spec, !matches!(readings, Some([Reading::Scores(_), ..])));
+        let all = texts_to_read(spec, matches!(readings, Some([Reading::Layers(_), ..]))); // copies do not help the letters alone
         let lesson = Lesson { texts: all.iter().map(|(t, _)| t.as_str()).collect(), y: all.iter().map(|(_, i)| examples[*i].1).collect(),
             of: all.iter().map(|(_, i)| *i).collect(), options: labels.len(), weak: &weak };
         Head::fit(&lesson, readings)
