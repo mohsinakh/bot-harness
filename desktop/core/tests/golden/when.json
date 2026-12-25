@@ -1,0 +1,38 @@
+[
+ {
+  "s": {
+   "every_minutes": 1
+  },
+  "want": "every minute"
+ },
+ {
+  "s": {
+   "every_minutes": 15
+  },
+  "want": "every 15 minutes"
+ },
+ {
+  "s": {
+   "every_minutes": 60
+  },
+  "want": "every hour"
+ },
+ {
+  "s": {
+   "every_minutes": 120
+  },
+  "want": "every 2 hours"
+ },
+ {
+  "s": {
+   "every_minutes": 90
+  },
+  "want": "every 90 minutes"
+ },
+ {
+  "s": {
+   "daily_at": "08:05"
+  },
+  "want": "every day at 08:05"
+ }
+]

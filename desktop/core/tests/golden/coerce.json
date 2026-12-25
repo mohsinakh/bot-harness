@@ -1,0 +1,1542 @@
+[
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": "5",
+  "want": {
+   "ok": "5"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": 5,
+  "want": {
+   "ok": "5"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": 5.0,
+  "want": {
+   "ok": "5.0"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": 5.5,
+  "want": {
+   "ok": "5.5"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": "5.5",
+  "want": {
+   "ok": "5.5"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": " 7 ",
+  "want": {
+   "ok": "7"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": "yes",
+  "want": {
+   "ok": "yes"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": "Off",
+  "want": {
+   "ok": "Off"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": true,
+  "want": {
+   "ok": "True"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": "today",
+  "want": {
+   "ok": "today"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": "Yesterday",
+  "want": {
+   "ok": "Yesterday"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": "2026-02-28",
+  "want": {
+   "ok": "2026-02-28"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": "2026-02-30",
+  "want": {
+   "ok": "2026-02-30"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": "last 3 days",
+  "want": {
+   "ok": "last 3 days"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": "OPEN",
+  "want": {
+   "ok": "OPEN"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": "other",
+  "want": {
+   "ok": "other"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": "",
+  "want": {
+   "error": "query is empty"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": "x",
+  "want": {
+   "ok": "x"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": "1e3",
+  "want": {
+   "ok": "1e3"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": -2,
+  "want": {
+   "ok": "-2"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": "tomorrow",
+  "want": {
+   "ok": "tomorrow"
+  }
+ },
+ {
+  "spec": {
+   "name": "query",
+   "type": "string",
+   "description": "what"
+  },
+  "value": "20260105",
+  "want": {
+   "ok": "20260105"
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": "5",
+  "want": {
+   "ok": 5
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": 5,
+  "want": {
+   "ok": 5
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": 5.0,
+  "want": {
+   "ok": 5
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": 5.5,
+  "want": {
+   "error": "limit must be a whole number"
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": "5.5",
+  "want": {
+   "error": "limit must be a whole number"
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": " 7 ",
+  "want": {
+   "ok": 7
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": "yes",
+  "want": {
+   "error": "limit must be a whole number"
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": "Off",
+  "want": {
+   "error": "limit must be a whole number"
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": true,
+  "want": {
+   "error": "limit must be a whole number"
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": "today",
+  "want": {
+   "error": "limit must be a whole number"
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": "Yesterday",
+  "want": {
+   "error": "limit must be a whole number"
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": "2026-02-28",
+  "want": {
+   "error": "limit must be a whole number"
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": "2026-02-30",
+  "want": {
+   "error": "limit must be a whole number"
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": "last 3 days",
+  "want": {
+   "error": "limit must be a whole number"
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": "OPEN",
+  "want": {
+   "error": "limit must be a whole number"
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": "other",
+  "want": {
+   "error": "limit must be a whole number"
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": "",
+  "want": {
+   "error": "limit is empty"
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": "x",
+  "want": {
+   "error": "limit must be a whole number"
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": "1e3",
+  "want": {
+   "ok": 1000
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": -2,
+  "want": {
+   "ok": -2
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": "tomorrow",
+  "want": {
+   "error": "limit must be a whole number"
+  }
+ },
+ {
+  "spec": {
+   "name": "limit",
+   "type": "integer",
+   "description": "how many"
+  },
+  "value": "20260105",
+  "want": {
+   "ok": 20260105
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": "5",
+  "want": {
+   "ok": 5.0
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": 5,
+  "want": {
+   "ok": 5.0
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": 5.0,
+  "want": {
+   "ok": 5.0
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": 5.5,
+  "want": {
+   "ok": 5.5
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": "5.5",
+  "want": {
+   "ok": 5.5
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": " 7 ",
+  "want": {
+   "ok": 7.0
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": "yes",
+  "want": {
+   "error": "amount must be a number"
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": "Off",
+  "want": {
+   "error": "amount must be a number"
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": true,
+  "want": {
+   "error": "amount must be a number"
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": "today",
+  "want": {
+   "error": "amount must be a number"
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": "Yesterday",
+  "want": {
+   "error": "amount must be a number"
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": "2026-02-28",
+  "want": {
+   "error": "amount must be a number"
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": "2026-02-30",
+  "want": {
+   "error": "amount must be a number"
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": "last 3 days",
+  "want": {
+   "error": "amount must be a number"
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": "OPEN",
+  "want": {
+   "error": "amount must be a number"
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": "other",
+  "want": {
+   "error": "amount must be a number"
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": "",
+  "want": {
+   "error": "amount is empty"
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": "x",
+  "want": {
+   "error": "amount must be a number"
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": "1e3",
+  "want": {
+   "ok": 1000.0
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": -2,
+  "want": {
+   "ok": -2.0
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": "tomorrow",
+  "want": {
+   "error": "amount must be a number"
+  }
+ },
+ {
+  "spec": {
+   "name": "amount",
+   "type": "number",
+   "description": "how much"
+  },
+  "value": "20260105",
+  "want": {
+   "ok": 20260105.0
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": "5",
+  "want": {
+   "error": "day must be a date like 2026-01-31"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": 5,
+  "want": {
+   "error": "day must be a date like 2026-01-31"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": 5.0,
+  "want": {
+   "error": "day must be a date like 2026-01-31"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": 5.5,
+  "want": {
+   "error": "day must be a date like 2026-01-31"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": "5.5",
+  "want": {
+   "error": "day must be a date like 2026-01-31"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": " 7 ",
+  "want": {
+   "error": "day must be a date like 2026-01-31"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": "yes",
+  "want": {
+   "error": "day must be a date like 2026-01-31"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": "Off",
+  "want": {
+   "error": "day must be a date like 2026-01-31"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": true,
+  "want": {
+   "error": "day must be a date like 2026-01-31"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": "today",
+  "want": {
+   "ok": "2026-12-25"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": "Yesterday",
+  "want": {
+   "ok": "2026-12-24"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": "2026-02-28",
+  "want": {
+   "ok": "2026-02-28"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": "2026-02-30",
+  "want": {
+   "error": "day must be a date like 2026-01-31"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": "last 3 days",
+  "want": {
+   "ok": "2026-12-22"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": "OPEN",
+  "want": {
+   "error": "day must be a date like 2026-01-31"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": "other",
+  "want": {
+   "error": "day must be a date like 2026-01-31"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": "",
+  "want": {
+   "error": "day is empty"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": "x",
+  "want": {
+   "error": "day must be a date like 2026-01-31"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": "1e3",
+  "want": {
+   "error": "day must be a date like 2026-01-31"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": -2,
+  "want": {
+   "error": "day must be a date like 2026-01-31"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": "tomorrow",
+  "want": {
+   "ok": "2026-12-26"
+  }
+ },
+ {
+  "spec": {
+   "name": "day",
+   "type": "date",
+   "description": "when"
+  },
+  "value": "20260105",
+  "want": {
+   "ok": "2026-01-05"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": "5",
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": 5,
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": 5.0,
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": 5.5,
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": "5.5",
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": " 7 ",
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": "yes",
+  "want": {
+   "ok": true
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": "Off",
+  "want": {
+   "ok": false
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": true,
+  "want": {
+   "ok": true
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": "today",
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": "Yesterday",
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": "2026-02-28",
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": "2026-02-30",
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": "last 3 days",
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": "OPEN",
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": "other",
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": "",
+  "want": {
+   "error": "all is empty"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": "x",
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": "1e3",
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": -2,
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": "tomorrow",
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "all",
+   "type": "boolean",
+   "description": "all?"
+  },
+  "value": "20260105",
+  "want": {
+   "error": "all must be yes or no"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": "5",
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": 5,
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": 5.0,
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": 5.5,
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": "5.5",
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": " 7 ",
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": "yes",
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": "Off",
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": true,
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": "today",
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": "Yesterday",
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": "2026-02-28",
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": "2026-02-30",
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": "last 3 days",
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": "OPEN",
+  "want": {
+   "ok": "Open"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": "other",
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": "",
+  "want": {
+   "error": "kind is empty"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": "x",
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": "1e3",
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": -2,
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": "tomorrow",
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ },
+ {
+  "spec": {
+   "name": "kind",
+   "type": "string",
+   "description": "kind",
+   "enum": [
+    "Open",
+    "closed"
+   ]
+  },
+  "value": "20260105",
+  "want": {
+   "error": "kind must be one of: Open, closed"
+  }
+ }
+]

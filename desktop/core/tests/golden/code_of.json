@@ -1,0 +1,10 @@
+[
+ {
+  "text": "```python\ndef run(ctx, args, data):\n    return {}\n```",
+  "want": "def run(ctx, args, data):\n    return {}\n"
+ },
+ {
+  "text": "no code",
+  "want": ""
+ }
+]

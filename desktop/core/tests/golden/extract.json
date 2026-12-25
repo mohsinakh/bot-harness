@@ -1,0 +1,6084 @@
+[
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "show 5 mails",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "show five mails",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "mails from the last 7 days",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "last week please",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "today",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "yesterday's news",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "what about 2026-01-31?",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "2026-13-45",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "from 2026-01-01 to 2026-01-31",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "search \"machine learning\"",
+  "want": {
+   "query": "machine learning"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "search 'a' and \"b\"",
+  "want": {
+   "query": "a"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "it's Anna's mail",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "“smart quotes” 3",
+  "want": {
+   "query": "smart quotes"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "at 10:30 show 3",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "open issues",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "CLOSED ones, 12",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "open and closed",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "-4.5 degrees",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "#42",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "1,000 rows",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "3 or 4",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "that one",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "Ten things",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "past 30 days, max 10",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "v2.5",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "tomorrow and today and yesterday",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "ünïcode “ñandú” zwei",
+  "want": {
+   "query": "ñandú"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "price 3.50 now",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   }
+  ],
+  "text": "2 days ago",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "show 5 mails",
+  "want": {
+   "limit": 5
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "show five mails",
+  "want": {
+   "limit": 5
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "mails from the last 7 days",
+  "want": {
+   "limit": 7
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "last week please",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "today",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "yesterday's news",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "what about 2026-01-31?",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "2026-13-45",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "from 2026-01-01 to 2026-01-31",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "search \"machine learning\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "search 'a' and \"b\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "it's Anna's mail",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "“smart quotes” 3",
+  "want": {
+   "limit": 3
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "at 10:30 show 3",
+  "want": {
+   "limit": 3
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "open issues",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "CLOSED ones, 12",
+  "want": {
+   "limit": 12
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "open and closed",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "-4.5 degrees",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "#42",
+  "want": {
+   "limit": 42
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "1,000 rows",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "3 or 4",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "that one",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "Ten things",
+  "want": {
+   "limit": 10
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "past 30 days, max 10",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "v2.5",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "tomorrow and today and yesterday",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "ünïcode “ñandú” zwei",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "price 3.50 now",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "2 days ago",
+  "want": {
+   "limit": 2
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "show 5 mails",
+  "want": {
+   "amount": 5.0
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "show five mails",
+  "want": {
+   "amount": 5.0
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "mails from the last 7 days",
+  "want": {
+   "amount": 7.0
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "last week please",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "today",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "yesterday's news",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "what about 2026-01-31?",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "2026-13-45",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "from 2026-01-01 to 2026-01-31",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "search \"machine learning\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "search 'a' and \"b\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "it's Anna's mail",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "“smart quotes” 3",
+  "want": {
+   "amount": 3.0
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "at 10:30 show 3",
+  "want": {
+   "amount": 3.0
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "open issues",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "CLOSED ones, 12",
+  "want": {
+   "amount": 12.0
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "open and closed",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "-4.5 degrees",
+  "want": {
+   "amount": -4.5
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "#42",
+  "want": {
+   "amount": 42.0
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "1,000 rows",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "3 or 4",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "that one",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "Ten things",
+  "want": {
+   "amount": 10.0
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "past 30 days, max 10",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "v2.5",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "tomorrow and today and yesterday",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "ünïcode “ñandú” zwei",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "price 3.50 now",
+  "want": {
+   "amount": 3.5
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "2 days ago",
+  "want": {
+   "amount": 2.0
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "show 5 mails",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "show five mails",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "mails from the last 7 days",
+  "want": {
+   "day": "2026-12-18"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "last week please",
+  "want": {
+   "day": "2026-12-18"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "today",
+  "want": {
+   "day": "2026-12-25"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "yesterday's news",
+  "want": {
+   "day": "2026-12-24"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "what about 2026-01-31?",
+  "want": {
+   "day": "2026-01-31"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "2026-13-45",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "from 2026-01-01 to 2026-01-31",
+  "want": {
+   "day": "2026-01-01"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "search \"machine learning\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "search 'a' and \"b\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "it's Anna's mail",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "“smart quotes” 3",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "at 10:30 show 3",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "open issues",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "CLOSED ones, 12",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "open and closed",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "-4.5 degrees",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "#42",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "1,000 rows",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "3 or 4",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "that one",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "Ten things",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "past 30 days, max 10",
+  "want": {
+   "day": "2026-11-25"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "v2.5",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "tomorrow and today and yesterday",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "ünïcode “ñandú” zwei",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "price 3.50 now",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "2 days ago",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "show 5 mails",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "show five mails",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "mails from the last 7 days",
+  "want": {
+   "day": "2026-12-18",
+   "until": "2026-12-25"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "last week please",
+  "want": {
+   "day": "2026-12-18",
+   "until": "2026-12-25"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "today",
+  "want": {
+   "day": "2026-12-25"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "yesterday's news",
+  "want": {
+   "day": "2026-12-24"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "what about 2026-01-31?",
+  "want": {
+   "day": "2026-01-31"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "2026-13-45",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "from 2026-01-01 to 2026-01-31",
+  "want": {
+   "day": "2026-01-01",
+   "until": "2026-01-31"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "search \"machine learning\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "search 'a' and \"b\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "it's Anna's mail",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "“smart quotes” 3",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "at 10:30 show 3",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "open issues",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "CLOSED ones, 12",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "open and closed",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "-4.5 degrees",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "#42",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "1,000 rows",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "3 or 4",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "that one",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "Ten things",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "past 30 days, max 10",
+  "want": {
+   "day": "2026-11-25",
+   "until": "2026-12-25"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "v2.5",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "tomorrow and today and yesterday",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "ünïcode “ñandú” zwei",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "price 3.50 now",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   },
+   {
+    "name": "until",
+    "type": "date",
+    "description": "end"
+   }
+  ],
+  "text": "2 days ago",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "show 5 mails",
+  "want": {
+   "limit": 5
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "show five mails",
+  "want": {
+   "limit": 5
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "mails from the last 7 days",
+  "want": {
+   "limit": 7
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "last week please",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "today",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "yesterday's news",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "what about 2026-01-31?",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "2026-13-45",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "from 2026-01-01 to 2026-01-31",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "search \"machine learning\"",
+  "want": {
+   "query": "machine learning"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "search 'a' and \"b\"",
+  "want": {
+   "query": "a"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "it's Anna's mail",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "“smart quotes” 3",
+  "want": {
+   "query": "smart quotes",
+   "limit": 3
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "at 10:30 show 3",
+  "want": {
+   "limit": 3
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "open issues",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "CLOSED ones, 12",
+  "want": {
+   "limit": 12
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "open and closed",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "-4.5 degrees",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "#42",
+  "want": {
+   "limit": 42
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "1,000 rows",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "3 or 4",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "that one",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "Ten things",
+  "want": {
+   "limit": 10
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "past 30 days, max 10",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "v2.5",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "tomorrow and today and yesterday",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "ünïcode “ñandú” zwei",
+  "want": {
+   "query": "ñandú"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "price 3.50 now",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "2 days ago",
+  "want": {
+   "limit": 2
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "show 5 mails",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "show five mails",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "mails from the last 7 days",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "last week please",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "today",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "yesterday's news",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "what about 2026-01-31?",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "2026-13-45",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "from 2026-01-01 to 2026-01-31",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "search \"machine learning\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "search 'a' and \"b\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "it's Anna's mail",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "“smart quotes” 3",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "at 10:30 show 3",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "open issues",
+  "want": {
+   "kind": "Open"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "CLOSED ones, 12",
+  "want": {
+   "kind": "closed"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "open and closed",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "-4.5 degrees",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "#42",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "1,000 rows",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "3 or 4",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "that one",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "Ten things",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "past 30 days, max 10",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "v2.5",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "tomorrow and today and yesterday",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "ünïcode “ñandú” zwei",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "price 3.50 now",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   }
+  ],
+  "text": "2 days ago",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "show 5 mails",
+  "want": {
+   "limit": 5
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "show five mails",
+  "want": {
+   "limit": 5
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "mails from the last 7 days",
+  "want": {
+   "limit": 7
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "last week please",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "today",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "yesterday's news",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "what about 2026-01-31?",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "2026-13-45",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "from 2026-01-01 to 2026-01-31",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "search \"machine learning\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "search 'a' and \"b\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "it's Anna's mail",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "“smart quotes” 3",
+  "want": {
+   "limit": 3
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "at 10:30 show 3",
+  "want": {
+   "limit": 3
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "open issues",
+  "want": {
+   "kind": "Open"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "CLOSED ones, 12",
+  "want": {
+   "kind": "closed",
+   "limit": 12
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "open and closed",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "-4.5 degrees",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "#42",
+  "want": {
+   "limit": 42
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "1,000 rows",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "3 or 4",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "that one",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "Ten things",
+  "want": {
+   "limit": 10
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "past 30 days, max 10",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "v2.5",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "tomorrow and today and yesterday",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "ünïcode “ñandú” zwei",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "price 3.50 now",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "kind",
+    "type": "string",
+    "description": "kind",
+    "enum": [
+     "Open",
+     "closed"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   }
+  ],
+  "text": "2 days ago",
+  "want": {
+   "limit": 2
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "show 5 mails",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "show five mails",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "mails from the last 7 days",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "last week please",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "today",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "yesterday's news",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "what about 2026-01-31?",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "2026-13-45",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "from 2026-01-01 to 2026-01-31",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "search \"machine learning\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "search 'a' and \"b\"",
+  "want": {
+   "query": "a",
+   "second": "b"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "it's Anna's mail",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "“smart quotes” 3",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "at 10:30 show 3",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "open issues",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "CLOSED ones, 12",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "open and closed",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "-4.5 degrees",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "#42",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "1,000 rows",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "3 or 4",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "that one",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "Ten things",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "past 30 days, max 10",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "v2.5",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "tomorrow and today and yesterday",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "ünïcode “ñandú” zwei",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "price 3.50 now",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "second",
+    "type": "string",
+    "description": "other"
+   }
+  ],
+  "text": "2 days ago",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "show 5 mails",
+  "want": {
+   "limit": 5
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "show five mails",
+  "want": {
+   "limit": 5
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "mails from the last 7 days",
+  "want": {
+   "day": "2026-12-18"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "last week please",
+  "want": {
+   "day": "2026-12-18"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "today",
+  "want": {
+   "day": "2026-12-25"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "yesterday's news",
+  "want": {
+   "day": "2026-12-24"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "what about 2026-01-31?",
+  "want": {
+   "day": "2026-01-31"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "2026-13-45",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "from 2026-01-01 to 2026-01-31",
+  "want": {
+   "day": "2026-01-01"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "search \"machine learning\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "search 'a' and \"b\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "it's Anna's mail",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "“smart quotes” 3",
+  "want": {
+   "limit": 3
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "at 10:30 show 3",
+  "want": {
+   "limit": 3
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "open issues",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "CLOSED ones, 12",
+  "want": {
+   "limit": 12
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "open and closed",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "-4.5 degrees",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "#42",
+  "want": {
+   "limit": 42
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "1,000 rows",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "3 or 4",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "that one",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "Ten things",
+  "want": {
+   "limit": 10
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "past 30 days, max 10",
+  "want": {
+   "day": "2026-11-25",
+   "limit": 10
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "v2.5",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "tomorrow and today and yesterday",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "ünïcode “ñandú” zwei",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "price 3.50 now",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "2 days ago",
+  "want": {
+   "limit": 2
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "show 5 mails",
+  "want": {
+   "limit": 5
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "show five mails",
+  "want": {
+   "limit": 5
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "mails from the last 7 days",
+  "want": {
+   "day": "2026-12-18"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "last week please",
+  "want": {
+   "day": "2026-12-18"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "today",
+  "want": {
+   "day": "2026-12-25"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "yesterday's news",
+  "want": {
+   "day": "2026-12-24"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "what about 2026-01-31?",
+  "want": {
+   "day": "2026-01-31"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "2026-13-45",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "from 2026-01-01 to 2026-01-31",
+  "want": {
+   "day": "2026-01-01"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "search \"machine learning\"",
+  "want": {
+   "query": "machine learning"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "search 'a' and \"b\"",
+  "want": {
+   "query": "a"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "it's Anna's mail",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "“smart quotes” 3",
+  "want": {
+   "query": "smart quotes",
+   "limit": 3
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "at 10:30 show 3",
+  "want": {
+   "limit": 3
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "open issues",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "CLOSED ones, 12",
+  "want": {
+   "limit": 12
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "open and closed",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "-4.5 degrees",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "#42",
+  "want": {
+   "limit": 42
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "1,000 rows",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "3 or 4",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "that one",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "Ten things",
+  "want": {
+   "limit": 10
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "past 30 days, max 10",
+  "want": {
+   "day": "2026-11-25",
+   "limit": 10
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "v2.5",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "tomorrow and today and yesterday",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "ünïcode “ñandú” zwei",
+  "want": {
+   "query": "ñandú"
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "price 3.50 now",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "query",
+    "type": "string",
+    "description": "what"
+   },
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "description": "when"
+   }
+  ],
+  "text": "2 days ago",
+  "want": {
+   "limit": 2
+  }
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "show 5 mails",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "show five mails",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "mails from the last 7 days",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "last week please",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "today",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "yesterday's news",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "what about 2026-01-31?",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "2026-13-45",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "from 2026-01-01 to 2026-01-31",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "search \"machine learning\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "search 'a' and \"b\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "it's Anna's mail",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "“smart quotes” 3",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "at 10:30 show 3",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "open issues",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "CLOSED ones, 12",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "open and closed",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "-4.5 degrees",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "#42",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "1,000 rows",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "3 or 4",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "that one",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "Ten things",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "past 30 days, max 10",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "v2.5",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "tomorrow and today and yesterday",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "ünïcode “ñandú” zwei",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "price 3.50 now",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "limit",
+    "type": "integer",
+    "description": "how many"
+   },
+   {
+    "name": "amount",
+    "type": "number",
+    "description": "how much"
+   }
+  ],
+  "text": "2 days ago",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "show 5 mails",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "show five mails",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "mails from the last 7 days",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "last week please",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "today",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "yesterday's news",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "what about 2026-01-31?",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "2026-13-45",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "from 2026-01-01 to 2026-01-31",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "search \"machine learning\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "search 'a' and \"b\"",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "it's Anna's mail",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "“smart quotes” 3",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "at 10:30 show 3",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "open issues",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "CLOSED ones, 12",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "open and closed",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "-4.5 degrees",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "#42",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "1,000 rows",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "3 or 4",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "that one",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "Ten things",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "past 30 days, max 10",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "v2.5",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "tomorrow and today and yesterday",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "ünïcode “ñandú” zwei",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "price 3.50 now",
+  "want": {}
+ },
+ {
+  "specs": [
+   {
+    "name": "all",
+    "type": "boolean",
+    "description": "all?"
+   }
+  ],
+  "text": "2 days ago",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "show 5 mails",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "show five mails",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "mails from the last 7 days",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "last week please",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "today",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "yesterday's news",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "what about 2026-01-31?",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "2026-13-45",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "from 2026-01-01 to 2026-01-31",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "search \"machine learning\"",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "search 'a' and \"b\"",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "it's Anna's mail",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "“smart quotes” 3",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "at 10:30 show 3",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "open issues",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "CLOSED ones, 12",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "open and closed",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "-4.5 degrees",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "#42",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "1,000 rows",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "3 or 4",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "that one",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "Ten things",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "past 30 days, max 10",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "v2.5",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "tomorrow and today and yesterday",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "ünïcode “ñandú” zwei",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "price 3.50 now",
+  "want": {}
+ },
+ {
+  "specs": [],
+  "text": "2 days ago",
+  "want": {}
+ }
+]

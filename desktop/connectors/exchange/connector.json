@@ -1,0 +1,14 @@
+{
+  "id": "exchange", "name": "Exchange rates", "version": "1.0.0",
+  "about": "Daily reference rates of the European Central Bank, from Frankfurter",
+  "hosts": ["api.frankfurter.dev"],
+  "test": {"action": "rates", "with": {"from": "USD", "to": "INR"}},
+  "actions": [
+    {"name": "rates", "about": "What an amount of one currency is worth in others.", "gives": "id, currency, rate, value; next to items: from, amount, date",
+     "args": [
+       {"name": "from", "type": "string", "description": "currency such as USD", "default": "USD"},
+       {"name": "to", "type": "string", "description": "one or more currencies such as INR,EUR", "required": true},
+       {"name": "amount", "type": "number", "description": "how much", "default": 1}]}
+  ],
+  "examples": ["How much is 100 dollars in rupees?"]
+}

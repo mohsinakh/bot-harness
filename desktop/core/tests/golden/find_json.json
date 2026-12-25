@@ -1,0 +1,302 @@
+[
+ {
+  "text": "{\"a\": 1}",
+  "by_line": false,
+  "values": [
+   {
+    "a": 1
+   }
+  ],
+  "bad": false
+ },
+ {
+  "text": "{\"a\": 1}",
+  "by_line": true,
+  "values": [
+   {
+    "a": 1
+   }
+  ],
+  "bad": false
+ },
+ {
+  "text": "text {\"a\": 1} more {\"b\": [1, 2,]} end",
+  "by_line": false,
+  "values": [
+   {
+    "a": 1
+   },
+   {
+    "b": [
+     1,
+     2
+    ]
+   }
+  ],
+  "bad": false
+ },
+ {
+  "text": "text {\"a\": 1} more {\"b\": [1, 2,]} end",
+  "by_line": true,
+  "values": [
+   {
+    "a": 1
+   },
+   {
+    "b": [
+     1,
+     2
+    ]
+   }
+  ],
+  "bad": false
+ },
+ {
+  "text": "```json\n{\"a\": \"x\ny\"}\n```",
+  "by_line": false,
+  "values": [
+   {
+    "a": "x\ny"
+   }
+  ],
+  "bad": false
+ },
+ {
+  "text": "```json\n{\"a\": \"x\ny\"}\n```",
+  "by_line": true,
+  "values": [
+   {
+    "a": "x\ny"
+   }
+  ],
+  "bad": false
+ },
+ {
+  "text": "[{\"id\": 1}, {\"id\": 2}]",
+  "by_line": false,
+  "values": [
+   [
+    {
+     "id": 1
+    },
+    {
+     "id": 2
+    }
+   ]
+  ],
+  "bad": false
+ },
+ {
+  "text": "[{\"id\": 1}, {\"id\": 2}]",
+  "by_line": true,
+  "values": [
+   [
+    {
+     "id": 1
+    },
+    {
+     "id": 2
+    }
+   ]
+  ],
+  "bad": false
+ },
+ {
+  "text": "{broken",
+  "by_line": false,
+  "values": [],
+  "bad": false
+ },
+ {
+  "text": "{broken",
+  "by_line": true,
+  "values": [],
+  "bad": false
+ },
+ {
+  "text": "{\"a\": {\"b\": 1}",
+  "by_line": false,
+  "values": [],
+  "bad": true
+ },
+ {
+  "text": "{\"a\": {\"b\": 1}",
+  "by_line": true,
+  "values": [],
+  "bad": true
+ },
+ {
+  "text": "no json",
+  "by_line": false,
+  "values": [],
+  "bad": false
+ },
+ {
+  "text": "no json",
+  "by_line": true,
+  "values": [],
+  "bad": false
+ },
+ {
+  "text": "{\"id\": 1, \"ok\": true}\n{\"id\": 2, \"ok\": tru}\n{\"id\": 3, \"ok\": false}",
+  "by_line": false,
+  "values": [
+   {
+    "id": 1,
+    "ok": true
+   },
+   {
+    "id": 3,
+    "ok": false
+   }
+  ],
+  "bad": true
+ },
+ {
+  "text": "{\"id\": 1, \"ok\": true}\n{\"id\": 2, \"ok\": tru}\n{\"id\": 3, \"ok\": false}",
+  "by_line": true,
+  "values": [
+   {
+    "id": 1,
+    "ok": true
+   },
+   {
+    "id": 3,
+    "ok": false
+   }
+  ],
+  "bad": true
+ },
+ {
+  "text": "{\"a\": \"}\"} {\"b\": \"\\\"{\"}",
+  "by_line": false,
+  "values": [
+   {
+    "a": "}"
+   },
+   {
+    "b": "\"{"
+   }
+  ],
+  "bad": false
+ },
+ {
+  "text": "{\"a\": \"}\"} {\"b\": \"\\\"{\"}",
+  "by_line": true,
+  "values": [
+   {
+    "a": "}"
+   },
+   {
+    "b": "\"{"
+   }
+  ],
+  "bad": false
+ },
+ {
+  "text": "{}",
+  "by_line": false,
+  "values": [
+   {}
+  ],
+  "bad": false
+ },
+ {
+  "text": "{}",
+  "by_line": true,
+  "values": [
+   {}
+  ],
+  "bad": false
+ },
+ {
+  "text": "{\"a\": 1,}",
+  "by_line": false,
+  "values": [
+   {
+    "a": 1
+   }
+  ],
+  "bad": false
+ },
+ {
+  "text": "{\"a\": 1,}",
+  "by_line": true,
+  "values": [
+   {
+    "a": 1
+   }
+  ],
+  "bad": false
+ },
+ {
+  "text": "{ 'a': 1 }",
+  "by_line": false,
+  "values": [],
+  "bad": false
+ },
+ {
+  "text": "{ 'a': 1 }",
+  "by_line": true,
+  "values": [],
+  "bad": false
+ },
+ {
+  "text": "[1, 2]",
+  "by_line": false,
+  "values": [],
+  "bad": false
+ },
+ {
+  "text": "[1, 2]",
+  "by_line": true,
+  "values": [],
+  "bad": false
+ },
+ {
+  "text": "{\"a\": \"\\u00fc\"}",
+  "by_line": false,
+  "values": [
+   {
+    "a": "ü"
+   }
+  ],
+  "bad": false
+ },
+ {
+  "text": "{\"a\": \"\\u00fc\"}",
+  "by_line": true,
+  "values": [
+   {
+    "a": "ü"
+   }
+  ],
+  "bad": false
+ },
+ {
+  "text": "<think>{\"x\": 1}</think>{\"a\": 2}",
+  "by_line": false,
+  "values": [
+   {
+    "x": 1
+   },
+   {
+    "a": 2
+   }
+  ],
+  "bad": false
+ },
+ {
+  "text": "<think>{\"x\": 1}</think>{\"a\": 2}",
+  "by_line": true,
+  "values": [
+   {
+    "x": 1
+   },
+   {
+    "a": 2
+   }
+  ],
+  "bad": false
+ }
+]

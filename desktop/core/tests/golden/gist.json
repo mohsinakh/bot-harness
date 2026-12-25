@@ -1,0 +1,29 @@
+[
+ {
+  "text": "What's the latest AI news?",
+  "want": [
+   "ai",
+   "latest",
+   "news"
+  ]
+ },
+ {
+  "text": "show me THE news",
+  "want": [
+   "news"
+  ]
+ },
+ {
+  "text": "hi",
+  "want": [
+   "hi"
+  ]
+ },
+ {
+  "text": "Straße 5",
+  "want": [
+   "5",
+   "strasse"
+  ]
+ }
+]

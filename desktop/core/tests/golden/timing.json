@@ -1,0 +1,42 @@
+[
+ {
+  "text": "The user wants the news every morning at 8am",
+  "want": "The user wants the news"
+ },
+ {
+  "text": "Every day at 19:00 fetch the issues",
+  "want": "Fetch the issues"
+ },
+ {
+  "text": "daily",
+  "want": "daily"
+ },
+ {
+  "text": "The user wants new bugs",
+  "want": "The user wants new bugs"
+ },
+ {
+  "text": "Show it at 08:00.",
+  "want": "Show it."
+ },
+ {
+  "text": "each 15 minutes, check mail",
+  "want": "Check mail"
+ },
+ {
+  "text": "Automatically send",
+  "want": "Send"
+ },
+ {
+  "text": "The user wants a report on a schedule, now",
+  "want": "The user wants a report, now"
+ },
+ {
+  "text": "at 5 pm weather",
+  "want": "Weather"
+ },
+ {
+  "text": "every 2 hours",
+  "want": "every 2 hours"
+ }
+]

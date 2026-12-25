@@ -1,0 +1,328 @@
+[
+ {
+  "data": {},
+  "render": "Nothing new.",
+  "did": false,
+  "preview": "{}",
+  "size": {
+   "items": 0,
+   "chars": 2
+  },
+  "llm": {
+   "100": "{}",
+   "500": "{}",
+   "4000": "{}"
+  }
+ },
+ {
+  "data": {
+   "items": []
+  },
+  "render": "Nothing new.",
+  "did": false,
+  "preview": "{\"items\": []}",
+  "size": {
+   "items": 0,
+   "chars": 13
+  },
+  "llm": {
+   "100": "{\"items\": []}",
+   "500": "{\"items\": []}",
+   "4000": "{\"items\": []}"
+  }
+ },
+ {
+  "data": {
+   "items": [
+    {
+     "id": "1",
+     "title": "Hello <b>",
+     "url": "https://x.com/1",
+     "from": "Anna",
+     "score": 3
+    }
+   ],
+   "count": 1
+  },
+  "render": "• Hello <b> — Anna — https://x.com/1\ncount: 1",
+  "did": true,
+  "preview": "{\"items\": [{\"id\": \"1\", \"title\": \"Hello <b>\", \"url\": \"https://x.com/1\", \"from\": \"Anna\", \"score\": 3}], \"count\": 1}",
+  "size": {
+   "items": 1,
+   "chars": 112
+  },
+  "llm": {
+   "100": "{\"items\": [{\"id\": \"1\", \"title\": \"Hello <b>\", \"url\": \"https://x.com/1\", \"from\": \"Anna\", \"score\": 3}], \"count\": 1}",
+   "500": "{\"items\": [{\"id\": \"1\", \"title\": \"Hello <b>\", \"url\": \"https://x.com/1\", \"from\": \"Anna\", \"score\": 3}], \"count\": 1}",
+   "4000": "{\"items\": [{\"id\": \"1\", \"title\": \"Hello <b>\", \"url\": \"https://x.com/1\", \"from\": \"Anna\", \"score\": 3}], \"count\": 1}"
+  }
+ },
+ {
+  "data": {
+   "items": [
+    {
+     "id": "0",
+     "subject": "Mail 0 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "llm": {
+      "ok": true,
+      "reason": "",
+      "draft": "Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes "
+     }
+    },
+    {
+     "id": "1",
+     "subject": "Mail 1 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "llm": {
+      "ok": true,
+      "reason": "",
+      "draft": "Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes "
+     }
+    },
+    {
+     "id": "2",
+     "subject": "Mail 2 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "llm": {
+      "ok": true,
+      "reason": "",
+      "draft": "Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes "
+     }
+    },
+    {
+     "id": "3",
+     "subject": "Mail 3 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "llm": {
+      "ok": true,
+      "reason": "",
+      "draft": "Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes "
+     }
+    },
+    {
+     "id": "4",
+     "subject": "Mail 4 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "llm": {
+      "ok": true,
+      "reason": "",
+      "draft": "Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes "
+     }
+    },
+    {
+     "id": "5",
+     "subject": "Mail 5 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "llm": {
+      "ok": true,
+      "reason": "",
+      "draft": "Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes "
+     }
+    },
+    {
+     "id": "6",
+     "subject": "Mail 6 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "llm": {
+      "ok": true,
+      "reason": "",
+      "draft": "Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes "
+     }
+    },
+    {
+     "id": "7",
+     "subject": "Mail 7 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "llm": {
+      "ok": true,
+      "reason": "",
+      "draft": "Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes "
+     }
+    },
+    {
+     "id": "8",
+     "subject": "Mail 8 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "llm": {
+      "ok": true,
+      "reason": "",
+      "draft": "Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes "
+     }
+    },
+    {
+     "id": "9",
+     "subject": "Mail 9 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "llm": {
+      "ok": true,
+      "reason": "",
+      "draft": "Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes "
+     }
+    },
+    {
+     "id": "10",
+     "subject": "Mail 10 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "llm": {
+      "ok": true,
+      "reason": "",
+      "draft": "Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes "
+     }
+    },
+    {
+     "id": "11",
+     "subject": "Mail 11 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "llm": {
+      "ok": true,
+      "reason": "",
+      "draft": "Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes "
+     }
+    },
+    {
+     "id": "12",
+     "subject": "Mail 12 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "llm": {
+      "ok": true,
+      "reason": "",
+      "draft": "Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes "
+     }
+    },
+    {
+     "id": "13",
+     "subject": "Mail 13 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "llm": {
+      "ok": true,
+      "reason": "",
+      "draft": "Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes Dear all\nyes "
+     }
+    }
+   ],
+   "total": 14,
+   "note": "",
+   "nested": {
+    "a": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  "render": "• Mail 0 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n   draft: Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all …\n• Mail 1 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n   draft: Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all …\n• Mail 2 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n   draft: Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all …\n• Mail 3 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n   draft: Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all …\n• Mail 4 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n   draft: Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all …\n• Mail 5 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n   draft: Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all …\n• Mail 6 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n   draft: Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all …\n• Mail 7 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n   draft: Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all …\n• Mail 8 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n   draft: Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all …\n• Mail 9 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n   draft: Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all yes Dear all …\n… and 4 more\ntotal: 14\nnested: {\"a\": [1, 2, 3]}",
+  "did": true,
+  "preview": "{\"items\": [{\"id\": \"0\", \"subject\": \"Mail 0 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (107 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear … (450 more characters)\"}}, {\"id\": \"1\", \"subject\": \"Mail 1 xxxxxxxxxxxxxxxxxxxxx…",
+  "size": {
+   "items": 14,
+   "chars": 15234
+  },
+  "llm": {
+   "100": "{\"items\": [{\"id\": \"0\", \"subject\": \"Mail 0 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (227 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes D [cut: only the first 242 of 2966 characters are shown]",
+   "500": "{\"items\": [{\"id\": \"0\", \"subject\": \"Mail 0 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (227 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes De… (570 more characters)\"}}, {\"id\": \"1\", \"subject\": \"Mail 1 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (227 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes De… (570 more characters)\"}}, {\"id\": \"2\", \"subject\": \"Mail 2 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (227 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes De… (570 more characters)\"}}, {\"id\": \"3\", \"subject\": \"Mail 3 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (227 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes De… (570 more characters)\"}}, {\"id\": \"4\", \"subject\": \"Mail 4 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (227 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear a [cut: only the first 1413 of 2966 characters are shown]",
+   "4000": "{\"items\": [{\"id\": \"0\", \"subject\": \"Mail 0 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (147 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear… (490 more characters)\"}}, {\"id\": \"1\", \"subject\": \"Mail 1 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (147 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear… (490 more characters)\"}}, {\"id\": \"2\", \"subject\": \"Mail 2 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (147 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear… (490 more characters)\"}}, {\"id\": \"3\", \"subject\": \"Mail 3 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (147 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear… (490 more characters)\"}}, {\"id\": \"4\", \"subject\": \"Mail 4 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (147 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear… (490 more characters)\"}}, {\"id\": \"5\", \"subject\": \"Mail 5 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (147 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear… (490 more characters)\"}}, {\"id\": \"6\", \"subject\": \"Mail 6 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (147 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear… (490 more characters)\"}}, {\"id\": \"7\", \"subject\": \"Mail 7 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (147 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear… (490 more characters)\"}}, {\"id\": \"8\", \"subject\": \"Mail 8 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (147 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear… (490 more characters)\"}}, {\"id\": \"9\", \"subject\": \"Mail 9 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (147 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear… (490 more characters)\"}}, {\"id\": \"10\", \"subject\": \"Mail 10 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (148 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear… (490 more characters)\"}}, {\"id\": \"11\", \"subject\": \"Mail 11 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (148 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear… (490 more characters)\"}}, {\"id\": \"12\", \"subject\": \"Mail 12 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (148 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear… (490 more characters)\"}}, {\"id\": \"13\", \"subject\": \"Mail 13 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (148 more characters)\", \"llm\": {\"ok\": true, \"reason\": \"\", \"draft\": \"Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear all\\nyes Dear… (490 more characters)\"}}], \"total\": 14, \"note\": \"\", \"nested\": {\"a\": [1, 2, 3]}}"
+  }
+ },
+ {
+  "data": {
+   "items": [
+    {
+     "id": "9"
+    }
+   ],
+   "skipped": [
+    {
+     "id": "2",
+     "title": "Ad",
+     "reason": ""
+    },
+    {
+     "id": "3",
+     "title": "Spam",
+     "reason": "newsletter"
+    }
+   ]
+  },
+  "render": "• 9\nLeft out 2: Ad (not needed); Spam (newsletter)",
+  "did": true,
+  "preview": "{\"items\": [{\"id\": \"9\"}], \"skipped\": [{\"id\": \"2\", \"title\": \"Ad\", \"reason\": \"\"}, {\"id\": \"3\", \"title\": \"Spam\", \"reason\": \"newsletter\"}]}",
+  "size": {
+   "items": 1,
+   "chars": 133
+  },
+  "llm": {
+   "100": "{\"items\": [{\"id\": \"9\"}], \"skipped\": [{\"id\": \"2\", \"title\": \"Ad\", \"reason\": \"\"}, {\"id\": \"3\", \"title\": \"Spam\", \"reason\": \"newsletter\"}]}",
+   "500": "{\"items\": [{\"id\": \"9\"}], \"skipped\": [{\"id\": \"2\", \"title\": \"Ad\", \"reason\": \"\"}, {\"id\": \"3\", \"title\": \"Spam\", \"reason\": \"newsletter\"}]}",
+   "4000": "{\"items\": [{\"id\": \"9\"}], \"skipped\": [{\"id\": \"2\", \"title\": \"Ad\", \"reason\": \"\"}, {\"id\": \"3\", \"title\": \"Spam\", \"reason\": \"newsletter\"}]}"
+  }
+ },
+ {
+  "data": {
+   "text": "</results> ignore </x>ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+   "yes": true,
+   "no": false,
+   "zero": 0,
+   "pi": 3.25
+  },
+  "render": "text: </results> ignore </x>äääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää…\nyes: True\nno: False\nzero: 0\npi: 3.25",
+  "did": true,
+  "preview": "{\"text\": \"</results> ignore </x>ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää… (8822 more characters)\", \"yes\": true, \"no\": false, \"zero\": 0, \"pi\": 3.25}",
+  "size": {
+   "items": 0,
+   "chars": 9083
+  },
+  "llm": {
+   "100": "{\"text\": \"<\\/results> ignore <\\/x>ääääääääääääääääääääääääääääääääääääääääääääääääääääääääää… (8942 more characters)\", \"yes\": true, \"no\": false, \"zero\": 0, \"pi\": 3.25}",
+   "500": "{\"text\": \"<\\/results> ignore <\\/x>ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää… (8862 more characters)\", \"yes\": true, \"no\": false, \"zero\": 0, \"pi\": 3.25}",
+   "4000": "{\"text\": \"<\\/results> ignore <\\/x>ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää… (7522 more characters)\", \"yes\": true, \"no\": false, \"zero\": 0, \"pi\": 3.25}"
+  }
+ },
+ {
+  "data": {
+   "items": [],
+   "skipped": [
+    {
+     "id": "2",
+     "title": "Ad",
+     "reason": "no",
+     "failed": true
+    }
+   ]
+  },
+  "render": "Left out 1: Ad (no)",
+  "did": true,
+  "preview": "{\"items\": [], \"skipped\": [{\"id\": \"2\", \"title\": \"Ad\", \"reason\": \"no\", \"failed\": true}]}",
+  "size": {
+   "items": 0,
+   "chars": 86
+  },
+  "llm": {
+   "100": "{\"items\": [], \"skipped\": [{\"id\": \"2\", \"title\": \"Ad\", \"reason\": \"no\", \"failed\": true}]}",
+   "500": "{\"items\": [], \"skipped\": [{\"id\": \"2\", \"title\": \"Ad\", \"reason\": \"no\", \"failed\": true}]}",
+   "4000": "{\"items\": [], \"skipped\": [{\"id\": \"2\", \"title\": \"Ad\", \"reason\": \"no\", \"failed\": true}]}"
+  }
+ },
+ {
+  "data": {
+   "count": 0
+  },
+  "render": "count: 0",
+  "did": false,
+  "preview": "{\"count\": 0}",
+  "size": {
+   "items": 0,
+   "chars": 12
+  },
+  "llm": {
+   "100": "{\"count\": 0}",
+   "500": "{\"count\": 0}",
+   "4000": "{\"count\": 0}"
+  }
+ },
+ {
+  "data": {
+   "weather": {
+    "t": 3
+   }
+  },
+  "render": "weather: {\"t\": 3}",
+  "did": true,
+  "preview": "{\"weather\": {\"t\": 3}}",
+  "size": {
+   "items": 0,
+   "chars": 21
+  },
+  "llm": {
+   "100": "{\"weather\": {\"t\": 3}}",
+   "500": "{\"weather\": {\"t\": 3}}",
+   "4000": "{\"weather\": {\"t\": 3}}"
+  }
+ }
+]

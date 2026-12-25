@@ -1,0 +1,119 @@
+[
+ {
+  "draft": {
+   "instructions": "Which?",
+   "descriptions": {
+    "show_news": "News every morning",
+    "make_draft": "Draft"
+   },
+   "examples": {
+    "show_news": {
+     "q": [
+      "latest ai news",
+      "news every morning",
+      "Latest  AI news",
+      "topic=ai news",
+      "make_draft it"
+     ],
+     "t": [
+      "ai?",
+      "tesla"
+     ]
+    },
+    "make_draft": [
+     "draft a reply",
+     "answer anna"
+    ],
+    "llm_answer": {
+     "chat": [
+      "hi",
+      "whats the latest news",
+      "thanks",
+      "ai"
+     ],
+     "x": [
+      "draft"
+     ]
+    }
+   }
+  },
+  "kept": {
+   "show_news": [
+    "latest ai news",
+    "ai?",
+    "tesla"
+   ],
+   "make_draft": [
+    "draft a reply",
+    "answer anna"
+   ],
+   "llm_answer": [
+    "hi",
+    "thanks",
+    "draft"
+   ]
+  },
+  "dropped": [
+   "show_news: news every morning",
+   "show_news: topic=ai news",
+   "show_news: make_draft it",
+   "llm_answer: whats the latest news",
+   "llm_answer: ai"
+  ],
+  "options": {
+   "show_news": "News",
+   "make_draft": "Draft",
+   "llm_answer": "Anything else: greetings, general questions, and questions about earlier answers."
+  },
+  "examples": [
+   [
+    "latest ai news",
+    "show_news"
+   ],
+   [
+    "ai?",
+    "show_news"
+   ],
+   [
+    "tesla",
+    "show_news"
+   ],
+   [
+    "show news",
+    "show_news"
+   ],
+   [
+    "draft a reply",
+    "make_draft"
+   ],
+   [
+    "answer anna",
+    "make_draft"
+   ],
+   [
+    "make draft",
+    "make_draft"
+   ],
+   [
+    "please make draft",
+    "make_draft"
+   ],
+   [
+    "hi",
+    "llm_answer"
+   ],
+   [
+    "thanks",
+    "llm_answer"
+   ],
+   [
+    "draft",
+    "llm_answer"
+   ],
+   [
+    "hello",
+    "llm_answer"
+   ]
+  ]
+ }
+]

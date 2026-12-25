@@ -1,0 +1,16 @@
+{
+  "id": "hackernews", "name": "Hacker News", "version": "1.0.0",
+  "about": "Stories and comments of news.ycombinator.com",
+  "hosts": ["hn.algolia.com"],
+  "test": {"action": "front_page", "with": {"limit": 3}},
+  "actions": [
+    {"name": "search", "about": "Stories about any topic or words, newest days only.", "gives": "id, title, url, points, comments, author, published, discussion",
+     "args": [
+       {"name": "query", "type": "string", "description": "topic or words", "required": true},
+       {"name": "days", "type": "integer", "description": "how many days back", "default": 7},
+       {"name": "limit", "type": "integer", "description": "how many stories", "default": 15}]},
+    {"name": "front_page", "about": "What is on the front page now.", "gives": "id, title, url, points, comments, author, published, discussion",
+     "args": [{"name": "limit", "type": "integer", "description": "how many stories", "default": 15}]}
+  ],
+  "examples": ["Top AI stories on Hacker News every morning", "Search Hacker News for Rust"]
+}

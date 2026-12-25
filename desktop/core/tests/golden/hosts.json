@@ -1,0 +1,46 @@
+[
+ {
+  "host": "api.github.com",
+  "want": ""
+ },
+ {
+  "host": "127.0.0.1",
+  "want": "host 127.0.0.1: use a public host name, not an address"
+ },
+ {
+  "host": "localhost",
+  "want": "host 'localhost' is not a public host name such as api.github.com"
+ },
+ {
+  "host": "x.local",
+  "want": "host 'x.local' is not a public host name such as api.github.com"
+ },
+ {
+  "host": "::1",
+  "want": "host ::1: use a public host name, not an address"
+ },
+ {
+  "host": "a..b",
+  "want": "host 'a..b' is not a public host name such as api.github.com"
+ },
+ {
+  "host": "hn.algolia.com",
+  "want": ""
+ },
+ {
+  "host": "foo",
+  "want": "host 'foo' is not a public host name such as api.github.com"
+ },
+ {
+  "host": "EXAMPLE.com",
+  "want": "host 'EXAMPLE.com' is not a public host name such as api.github.com"
+ },
+ {
+  "host": "a.b.c.dev",
+  "want": ""
+ },
+ {
+  "host": "x.internal",
+  "want": "host 'x.internal' is not a public host name such as api.github.com"
+ }
+]

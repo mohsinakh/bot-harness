@@ -1,0 +1,33 @@
+[
+ {
+  "xml": "<?xml version=\"1.0\"?><rss version=\"2.0\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><channel><title>C</title><item><title>One &amp; two</title><link>https://x.com/1</link><guid>g1</guid><pubDate>Thu, 24 Dec 2026 10:00:00 GMT</pubDate><description><![CDATA[<p>Some <b>text</b></p>]]></description></item><item><title>No guid</title><link>https://x.com/2</link><dc:date>2026-12-24T11:00:00Z</dc:date></item><item><title>One again</title><guid>g1</guid></item></channel></rss>",
+  "want": [
+   {
+    "id": "g1",
+    "title": "One & two",
+    "link": "https://x.com/1",
+    "published": 1798106400.0,
+    "summary": "Some text"
+   },
+   {
+    "id": "https://x.com/2",
+    "title": "No guid",
+    "link": "https://x.com/2",
+    "published": 1798110000.0,
+    "summary": ""
+   }
+  ]
+ },
+ {
+  "xml": "<feed xmlns=\"http://www.w3.org/2005/Atom\"><entry><id>e1</id><title type=\"html\">A &lt;b&gt;bold&lt;/b&gt; title</title><link rel=\"self\" href=\"https://y.com/self\"/><link href=\"https://y.com/1\"/><updated>2026-12-24T09:30:00+01:00</updated><summary>Sum</summary></entry></feed>",
+  "want": [
+   {
+    "id": "e1",
+    "title": "A bold title",
+    "link": "https://y.com/1",
+    "published": 1798101000.0,
+    "summary": "Sum"
+   }
+  ]
+ }
+]

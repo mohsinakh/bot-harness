@@ -1,0 +1,50 @@
+# Tests the harness on Windows, builds the installer there, and starts the app once to see its window.
+name: Desktop app (Windows)
+on:
+  push:
+    branches: [desktop-app]
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop
+      - name: Tests
+        run: cargo test -p harness --locked
+      - name: Installer
+        working-directory: desktop/app
+        run: npx --yes @tauri-apps/cli@2.13.1 build --bundles nsis --ci
+      - name: Start it once
+        shell: pwsh
+        run: |
+          $env:BOT_HARNESS_HOME = "$env:RUNNER_TEMP\home"
+          $app = Start-Process target\release\bot-harness.exe -PassThru
+          Start-Sleep 25
+          if ($app.HasExited) { throw "The app closed by itself with code $($app.ExitCode)" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $image.Save("$env:RUNNER_TEMP\window.png")
+          Get-ChildItem -Recurse $env:BOT_HARNESS_HOME | Select-Object FullName, Length
+          Stop-Process $app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bot-harness-windows
+          path: |
+            desktop/target/release/bundle/nsis/*.exe
+            ${{ runner.temp }}/window.png

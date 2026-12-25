@@ -1,0 +1,36 @@
+[
+ {
+  "context": 128000,
+  "tpm": null,
+  "want": {
+   "request_tokens": 128000,
+   "max_output": 32000,
+   "chat_tokens": 4096,
+   "json_tokens": 8192,
+   "think_room": {
+    "low": 2000,
+    "medium": 6000,
+    "high": 16000
+   },
+   "map_input": 60000,
+   "map_output": 8000
+  }
+ },
+ {
+  "context": 131072,
+  "tpm": 8000,
+  "want": {
+   "request_tokens": 8000,
+   "max_output": 32000,
+   "chat_tokens": 1500,
+   "json_tokens": 2500,
+   "think_room": {
+    "low": 800,
+    "medium": 2000,
+    "high": 4000
+   },
+   "map_input": 4000,
+   "map_output": 1500
+  }
+ }
+]

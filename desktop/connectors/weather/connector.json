@@ -1,0 +1,13 @@
+{
+  "id": "weather", "name": "Weather", "version": "1.0.0",
+  "about": "Forecast for any place, from Open-Meteo",
+  "hosts": ["geocoding-api.open-meteo.com", "api.open-meteo.com"],
+  "test": {"action": "forecast", "with": {"place": "Pune", "days": 1}},
+  "actions": [
+    {"name": "forecast", "about": "The weather now and for the next days at a place.", "gives": "id, date, weather, max_c, min_c, rain_mm, rain_chance, wind_kmh; next to items: place, now",
+     "args": [
+       {"name": "place", "type": "string", "description": "city or town", "required": true},
+       {"name": "days", "type": "integer", "description": "how many days, 1 to 14", "default": 3}]}
+  ],
+  "examples": ["Will it rain in Pune tomorrow?"]
+}

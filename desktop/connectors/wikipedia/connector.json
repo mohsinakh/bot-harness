@@ -1,0 +1,14 @@
+{
+  "id": "wikipedia", "name": "Wikipedia", "version": "1.0.0",
+  "about": "Search articles and read their introductions",
+  "hosts": ["*.wikipedia.org"],
+  "test": {"action": "search", "with": {"query": "Pune", "limit": 2}},
+  "actions": [
+    {"name": "search", "about": "Articles about something, each with its introduction.", "gives": "id, title, text, url",
+     "args": [
+       {"name": "query", "type": "string", "description": "what to look up", "required": true},
+       {"name": "language", "type": "string", "description": "two letters such as en, hi, de", "default": "en"},
+       {"name": "limit", "type": "integer", "description": "how many articles, at most 10", "default": 3}]}
+  ],
+  "examples": ["Look things up on Wikipedia"]
+}

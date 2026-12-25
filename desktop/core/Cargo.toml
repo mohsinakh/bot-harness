@@ -1,0 +1,37 @@
+[package]
+name = "harness"
+description = "The bot harness without a window: bots, models, decisions, keys, scripts, connectors, MCP."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+regex = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+crc32fast = "1"
+sha2 = "0.10"
+base64 = "0.22"
+getrandom = "0.3"
+flate2 = "1"
+url = "2"
+ureq = { version = "3", default-features = false, features = ["rustls", "gzip", "platform-verifier"] }
+rquickjs = { version = "0.15", default-features = false, features = ["std"] }
+quick-xml = "0.38"
+dirs = "6"
+oxc_allocator = "0.158"
+oxc_ast = "0.158"
+oxc_ast_visit = "0.158"
+oxc_parser = "0.158"
+oxc_semantic = "0.158"
+oxc_span = "0.158"
+
+[dev-dependencies]
+tiny_http = { version = "0.12", default-features = false }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_SystemInformation"] }

@@ -1,0 +1,27 @@
+{
+  "id": "github", "name": "GitHub", "version": "1.0.0",
+  "about": "Issues, pull requests and repositories. Public ones need no key",
+  "hosts": ["api.github.com"],
+  "fields": [{"key": "GITHUB_TOKEN", "label": "Access token", "required": false,
+    "help": "https://github.com/settings/personal-access-tokens/new",
+    "how": "Only needed for private repositories, for writing, or for more than 60 requests an hour.\nCreate a fine-grained token, choose the repositories, and give it only the permissions the bot needs."}],
+  "test": {"action": "search_repositories", "with": {"query": "tauri", "limit": 1}},
+  "actions": [
+    {"name": "search_issues", "about": "Issues and pull requests by GitHub search words, such as repo:owner/name is:issue is:open.", "gives": "id, number, title, text, url, state, author, labels, comments, created, updated, is_pull_request",
+     "args": [
+       {"name": "query", "type": "string", "description": "GitHub search words", "required": true},
+       {"name": "sort", "type": "string", "description": "order", "enum": ["created", "updated", "comments"], "default": "created"},
+       {"name": "limit", "type": "integer", "description": "how many, at most 100", "default": 20}]},
+    {"name": "search_repositories", "about": "Repositories by GitHub search words, such as language:rust stars:>100.", "gives": "id, title, about, url, stars, language, pushed",
+     "args": [
+       {"name": "query", "type": "string", "description": "GitHub search words", "required": true},
+       {"name": "limit", "type": "integer", "description": "how many, at most 100", "default": 10}]},
+    {"name": "releases", "about": "The newest releases of a repository.", "gives": "id, title, tag, text, url, published",
+     "args": [
+       {"name": "repo", "type": "string", "description": "owner/name", "required": true},
+       {"name": "limit", "type": "integer", "description": "how many", "default": 5}]},
+    {"name": "comment", "effect": "write", "about": "Writes a comment under an issue or pull request.", "gives": "id, url. Takes the items of search_issues, with the comment of each in item.llm.text",
+     "args": [{"name": "repo", "type": "string", "description": "owner/name", "required": true}]}
+  ],
+  "examples": ["Every evening the new bugs of python/cpython", "New releases of tauri-apps/tauri"]
+}

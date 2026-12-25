@@ -1,0 +1,330 @@
+//! Whole bots, from the first sentence to the answer, with a stand-in for the LLM and for the web.
+
+mod common;
+
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use common::{reply, Fake};
+use harness::api::App;
+use harness::app::Harness;
+use harness::home::Home;
+use harness::net::Request;
+use serde_json::{json, Value};
+
+/// Answers like an LLM would: the closure gets the system text and the user text.
+fn llm(net: &Arc<Fake>, answer: impl Fn(&str, &str) -> String + Send + Sync + 'static) {
+    net.on(move |r: &Request| {
+        if !r.url.ends_with("/chat/completions") {
+            return None;
+        }
+        let body = r.json();
+        let text = |role: &str| body["messages"].as_array().unwrap().iter().filter(|m| m["role"] == role).map(|m| m["content"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>().join("\n");
+        let said = answer(&text("system"), &text("user"));
+        Some(reply(200, &json!({"choices": [{"message": {"content": said}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 10, "completion_tokens": 5}})))
+    });
+}
+
+fn app(net: &Arc<Fake>) -> App {
+    let home: Home = common::home();
+    home.set_key("GROQ_API_KEY", Some("gsk_test_only_not_a_real_key_1")).unwrap();
+    let h = Harness::with(home, net.clone(), chrono::Local::now, |_| {}, |_| Ok(()));
+    let mut s = h.home.settings();
+    s.model = Some(harness::settings::ModelChoice { provider: "groq".into(), model: "openai/gpt-oss-120b".into(), ..Default::default() });
+    h.home.save_settings(&s).unwrap();
+    App::new(h)
+}
+
+fn wait(app: &App, id: &str) -> Value {
+    let until = Instant::now() + Duration::from_secs(60);
+    loop {
+        let r = app.call("messages", json!({"id": id})).unwrap();
+        if r["busy"] == false {
+            return r;
+        }
+        assert!(Instant::now() < until, "still busy: {}", r["status_detail"]);
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+fn texts(r: &Value) -> String {
+    r["messages"].as_array().unwrap().iter().map(|m| format!("[{} {}] {}", m["role"].as_str().unwrap(), m["kind"].as_str().unwrap(), m["text"].as_str().unwrap())).collect::<Vec<_>>().join("\n")
+}
+fn last(r: &Value) -> &Value {
+    r["messages"].as_array().unwrap().last().unwrap()
+}
+
+fn lessons(actions: &[(&str, &[&str])]) -> String {
+    let mut examples = json!({"llm_answer": {"chat": ["hi", "hello there", "thanks a lot", "who are you", "ok cool", "good night"], "near_misses": ["explain what a compiler is", "that was a nice list", "why is the sky blue"],
+        "cannot_do": ["play some music", "book me a cab", "order a pizza", "call my mother"]}});
+    for (name, rows) in actions {
+        examples[*name] = json!({"all": rows});
+    }
+    json!({"instructions": "Which?", "descriptions": {}, "examples": examples}).to_string()
+}
+
+const STORIES: &[&str] = &["show the stories", "stories please", "top stories", "any new stories?", "hacker stories", "give me stories", "latest stories now", "stories?", "list top stories", "whats in the stories", "new stories today", "stories from hn"];
+
+/// A bot with a script, an llm step and a step that writes files.
+fn stories_plan(folder: &str) -> Value {
+    json!({"summary": "Shows stories and saves them.", "needs": [{"key": "notes", "kind": "folder", "label": "Notes", "access": "write", "value": folder}, {"key": "limit", "kind": "setting", "label": "How many", "value": 5}],
+        "hosts": ["https://stories.example.com/"], "actions": [
+            {"name": "show_stories", "description": "The user wants the top stories every morning at 8am", "steps": [{"kind": "script", "file": "fetch_stories.py", "effect": "read", "purpose": "GET stories with ctx.http. Items: id, title."}]},
+            {"name": "save_stories", "description": "The user wants to save the stories as files", "steps": [
+                {"kind": "script", "file": "fetch_stories.py", "effect": "read", "purpose": "GET stories with ctx.http. Items: id, title."},
+                {"kind": "llm", "instructions": "ok if it is about Rust", "output_fields": {"why": "one sentence"}},
+                {"kind": "script", "file": "save_stories.py", "effect": "write", "purpose": "ctx.files.write into notes"}]}],
+        "schedules": [{"action": "show_stories", "daily_at": "08:00"}], "assumptions": ["Five at most"]})
+}
+
+const FETCH: &str = "```js\nfunction run(ctx, args, data) {\n  const rows = ctx.http.get('https://stories.example.com/top').check().json();\n  return {items: rows.slice(0, ctx.settings.limit).map((s) => ({id: String(s.id), title: s.title}))};\n}\n```";
+const SAVE: &str = "```js\nfunction run(ctx, args, data) {\n  return {items: (data.items ?? []).map((i) => ({...i, ...ctx.files.write('notes', `${i.id}.txt`, `${i.title}\\n${i.llm.why}`, {overwrite: true})}))};\n}\n```";
+
+fn stories(net: &Arc<Fake>) {
+    net.at("https://stories.example.com/top", reply(200, &json!([{"id": 1, "title": "Rust 2.0"}, {"id": 2, "title": "Cats"}])));
+}
+
+fn builder_llm(system: &str, text: &str, plan: &Value) -> Option<String> {
+    let starts = |s: &str| system.starts_with(s);
+    Some(if starts("You check whether a request") {
+        json!({"verdict": "clear", "summary": "Shows stories.", "assumptions": []}).to_string()
+    } else if starts("You plan a small personal bot") {
+        plan.to_string()
+    } else if starts("You write one small JavaScript") {
+        if text.contains("The file to write: save_stories.js") { SAVE.into() } else { FETCH.into() }
+    } else if starts("You check the first test run") {
+        json!({"ok": true, "problems": []}).to_string()
+    } else if starts("A small fast model") {
+        lessons(&[("show_stories", STORIES), ("save_stories", &["save the stories", "save them as files", "write stories to my notes", "store the stories", "save stories to disk", "put stories in my folder", "keep these as files", "save rust stories", "export stories to files", "save to notes", "store in notes folder", "save it"])])
+    } else if starts("You process a list of items") {
+        text.lines().filter_map(|l| l.strip_prefix("<item id=\"")).map(|l| {
+            let (n, rest) = l.split_once('"').unwrap();
+            json!({"id": n.parse::<i64>().unwrap(), "ok": rest.contains("Rust"), "reason": "", "why": "It is about Rust."}).to_string()
+        }).collect::<Vec<_>>().join("\n")
+    } else {
+        return None;
+    })
+}
+
+#[test]
+fn a_bot_from_the_first_sentence_to_saved_files() {
+    let net = Fake::new();
+    stories(&net);
+    let folder = common::home().dir().to_path_buf();
+    // The app refuses folders outside of what a user would choose, so the test uses one it accepts.
+    let plan = stories_plan(&folder.to_string_lossy());
+    let routed = Arc::new(Mutex::new("save_stories".to_string()));
+    let answer = routed.clone();
+    llm(&net, move |system, text| builder_llm(system, text, &plan).unwrap_or_else(|| {
+        if system.starts_with("Pick the one option") {
+            json!({"option": *answer.lock().unwrap()}).to_string()
+        } else if system.contains("just ran for the user") {
+            "Here they are: Rust 2.0.".into()
+        } else if system.contains("a bot on the user's own computer") {
+            if text.ends_with("fetch it again") { "RUN: show_stories".into() } else if text.ends_with("write it") { "RUN: save_stories".into() } else { "Hello!".into() }
+        } else {
+            panic!("an unexpected question to the LLM: {system}")
+        }
+    }));
+    let app = app(&net);
+    let bot = app.call("create", json!({"purpose": "show me the top stories every morning and save the rust ones as files in my notes folder"})).unwrap();
+    let id = bot["id"].as_str().unwrap().to_string();
+    let r = wait(&app, &id);
+    assert_eq!(r["status"], "awaiting_confirm", "{}", texts(&r));
+    let card = &last(&r)["data"]["plan"];
+    assert_eq!(card["actions"][0]["description"], "The user wants the top stories", "no timing in what the decision learns from");
+    assert_eq!(card["actions"][1]["steps"][2]["only_ok"], true, "nothing the LLM rejected may be written");
+    assert_eq!(card["actions"][0]["steps"][0]["file"], "fetch_stories.js");
+    assert_eq!(card["hosts"], json!(["stories.example.com"]));
+
+    app.call("confirm", json!({"id": id, "values": {"limit": "2"}})).unwrap();
+    let r = wait(&app, &id);
+    assert_eq!(r["status"], "ready", "{}", texts(&r));
+    assert!(texts(&r).contains("Only simulated:"), "{}", texts(&r));
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 0, "a test run writes nothing");
+
+    // A clear message needs no LLM to decide.
+    let before = net.count("https://api.groq.com");
+    app.call("send", json!({"id": id, "text": "top stories please"})).unwrap();
+    let r = wait(&app, &id);
+    let m = last(&r);
+    assert_eq!((m["kind"].as_str(), m["data"]["final"].as_str()), (Some("run"), Some("show_stories")), "{}", texts(&r));
+    assert_eq!(m["text"], "Here they are: Rust 2.0.");
+    assert_eq!(m["data"]["llm"]["calls"].as_f64().unwrap() as usize, net.count("https://api.groq.com") - before);
+
+    // One that writes always needs the LLM's agreement.
+    app.call("send", json!({"id": id, "text": "save the stories"})).unwrap();
+    let r = wait(&app, &id);
+    assert_eq!(last(&r)["data"]["decided_by"], "llm", "{}", texts(&r));
+    let files: Vec<String> = std::fs::read_dir(&folder).unwrap().map(|f| std::fs::read_to_string(f.unwrap().path()).unwrap()).collect();
+    assert_eq!(files, ["Rust 2.0\nIt is about Rust."], "only what the LLM approved is written");
+
+    // The LLM notices while answering that an action was needed after all. For one that writes, a second look has to agree.
+    *routed.lock().unwrap() = "llm_answer".into();
+    app.call("send", json!({"id": id, "text": "hm, fetch it again"})).unwrap();
+    let r = wait(&app, &id);
+    assert_eq!((last(&r)["data"]["corrected"].as_bool(), last(&r)["data"]["final"].as_str()), (Some(true), Some("show_stories")), "{}", texts(&r));
+    app.call("send", json!({"id": id, "text": "well, write it"})).unwrap();
+    let r = wait(&app, &id);
+    assert!(last(&r)["text"].as_str().unwrap().starts_with("I did not run save_stories"), "{}", texts(&r));
+
+    // Buttons, schedules and scripts.
+    app.call("run", json!({"id": id, "action": "show_stories"})).unwrap();
+    assert!(last(&wait(&app, &id))["text"].as_str().unwrap().contains("Rust 2.0"));
+    assert!(app.call("run", json!({"id": id, "action": "nothing"})).is_err());
+    assert_eq!(app.call("scripts", json!({"id": id})).unwrap().as_array().unwrap().len(), 2);
+    assert!(app.call("bot", json!({"id": id})).unwrap()["next_runs"][0].is_string());
+    app.call("schedules", json!({"id": id, "schedules": [{"action": "show_stories", "every_minutes": 5}]})).unwrap();
+    app.scheduler().tick();
+    let r = wait(&app, &id);
+    assert!(last(&r)["text"].as_str().unwrap().starts_with("Scheduled run of show_stories:"), "{}", texts(&r));
+    app.scheduler().tick();
+    assert_eq!(wait(&app, &id)["messages"].as_array().unwrap().len(), r["messages"].as_array().unwrap().len(), "not due again yet");
+
+    app.call("delete", json!({"id": id})).unwrap();
+    assert!(app.call("bot", json!({"id": id})).is_err());
+}
+
+#[test]
+fn a_broken_script_is_repaired_and_a_hidden_error_is_found() {
+    let net = Fake::new();
+    stories(&net);
+    let mut plan = stories_plan("/x");
+    plan["needs"] = json!([]);
+    plan["actions"] = json!([plan["actions"][0].clone()]);
+    let asked: Arc<Mutex<Vec<String>>> = Arc::default();
+    let seen = asked.clone();
+    llm(&net, move |system, text| {
+        if system.starts_with("You write one small") {
+            // The wrong field, hidden by a catch: the run "works" and finds nothing.
+            return "```js\nfunction run(ctx, args, data) {\n  try {\n    return {items: ctx.http.get('https://stories.example.com/top').json().stories.map((s) => ({id: s.id}))};\n  } catch {\n    return {items: []};\n  }\n}\n```".into();
+        }
+        if system.starts_with("You repair one small") {
+            seen.lock().unwrap().push(text.to_string());
+            return FETCH.replace("ctx.settings.limit", "5");
+        }
+        builder_llm(system, text, &plan).unwrap()
+    });
+    let app = app(&net);
+    let id = app.call("create", json!({"purpose": "show me the top stories"})).unwrap()["id"].as_str().unwrap().to_string();
+    wait(&app, &id);
+    app.call("send", json!({"id": id, "text": "yes, go ahead"})).unwrap();
+    let r = wait(&app, &id);
+    assert_eq!(r["status"], "ready", "{}", texts(&r));
+    let asked = asked.lock().unwrap();
+    assert_eq!(asked.len(), 1);
+    assert!(asked[0].contains("map") && asked[0].contains("TypeError"), "{}", asked[0]);
+}
+
+const TOKEN: &str = "secret-token-value-9f8e7d6c5b";
+
+#[test]
+fn a_missing_key_is_asked_for_in_the_chat_and_the_setup_goes_on_by_itself() {
+    let net = Fake::new();
+    let plan = json!({"summary": "Lists my tasks.", "hosts": ["api.tasks.example"], "needs": [{"key": "TASKS_TOKEN", "kind": "secret", "label": "Tasks key", "why": "Open settings, then API.", "hosts": ["api.tasks.example"],
+            "help": "https://tasks.example/keys", "test": {"url": "https://api.tasks.example/me", "headers": {"authorization": "Bearer {key}"}}}],
+        "actions": [{"name": "show_tasks", "description": "The user wants the open tasks", "steps": [{"kind": "script", "file": "fetch_tasks.js", "effect": "read", "purpose": "GET tasks with ctx.http"}]}]});
+    net.on(|r| r.url.starts_with("https://api.tasks.example/").then(|| match r.header_value("authorization") {
+        Some(a) if a == format!("Bearer {TOKEN}") => reply(200, &json!([{"id": 7, "title": format!("Buy milk, says {a}")}])),
+        _ => reply(401, &json!({"error": "no"})),
+    }));
+    let prompts: Arc<Mutex<String>> = Arc::default();
+    let all = prompts.clone();
+    llm(&net, move |system, text| {
+        all.lock().unwrap().push_str(&format!("{system}\n{text}\n"));
+        if system.starts_with("You write one small") {
+            return "```js\nfunction run(ctx, args, data) {\n  const key = ctx.secret('TASKS_TOKEN');\n  ctx.log('the key is ' + key);\n  const r = ctx.http.get('https://api.tasks.example/tasks', {headers: {authorization: `Bearer ${key}`}}).check();\n  return {items: r.json().map((t) => ({id: String(t.id), title: t.title, key}))};\n}\n```".into();
+        }
+        if system.starts_with("A small fast model") {
+            return lessons(&[("show_tasks", &["show my tasks", "tasks", "open tasks?", "what do i have to do", "my todo list", "list tasks", "tasks please", "todo?", "whats on my list", "show todo"])]);
+        }
+        builder_llm(system, text, &plan).unwrap()
+    });
+    let app = app(&net);
+    let id = app.call("create", json!({"purpose": "show my open tasks from tasks.example"})).unwrap()["id"].as_str().unwrap().to_string();
+    wait(&app, &id);
+    app.call("confirm", json!({"id": id})).unwrap();
+    let r = wait(&app, &id);
+    assert_eq!((r["status"].as_str(), last(&r)["kind"].as_str()), (Some("awaiting_access"), Some("access")), "{}", texts(&r));
+    let need = &last(&r)["data"]["needs"][0];
+    assert_eq!((need["name"].as_str(), need["state"].as_str(), need["how"].as_str()), (Some("TASKS_TOKEN"), Some("missing"), Some("Open settings, then API.")), "{need}");
+    assert_eq!(need["hosts"], json!(["api.tasks.example"]));
+    assert_eq!(need["help"], "https://tasks.example/keys");
+    assert_eq!(app.harness().home.redact("x"), "x");
+    assert!(!prompts.lock().unwrap().contains("You write one small"), "no script is written before the key works");
+
+    // A wrong key is reported at once and not kept.
+    let e = app.call("key_save", json!({"name": "TASKS_TOKEN", "value": "wrong-token-value-0000"})).unwrap_err();
+    assert!(e.contains("did not accept the key") && app.harness().home.key("TASKS_TOKEN").is_none(), "{e}");
+    assert_eq!(wait(&app, &id)["status"], "awaiting_access");
+
+    // The right one is saved, and the bot goes on without another word.
+    let saved = app.call("key_save", json!({"name": "TASKS_TOKEN", "value": TOKEN})).unwrap();
+    assert_eq!(saved["works"], true, "{saved}");
+    let r = wait(&app, &id);
+    assert_eq!(r["status"], "ready", "{}", texts(&r));
+
+    // Its value is in keys.env and nowhere else: not in the chat, the logs, the prompts or an answer to the interface.
+    app.call("run", json!({"id": id, "action": "show_tasks"})).unwrap();
+    let r = wait(&app, &id);
+    assert!(texts(&r).contains("Buy milk"), "{}", texts(&r));
+    assert!(!r.to_string().contains(TOKEN) && !prompts.lock().unwrap().contains(TOKEN));
+    let list = app.call("connections", json!({})).unwrap();
+    assert!(!list.to_string().contains(TOKEN));
+    let row = list["keys"].as_array().unwrap().iter().find(|k| k["name"] == "TASKS_TOKEN").unwrap();
+    assert_eq!((row["status"].as_str(), row["bots"][0]["id"].as_str()), (Some("works"), Some(id.as_str())));
+    let mut holders = vec![];
+    find(app.harness().home.dir(), TOKEN, &mut holders);
+    assert_eq!(holders, ["keys.env"]);
+
+    // Removing it names the bot that stops, and the bot says so.
+    app.call("key_remove", json!({"name": "TASKS_TOKEN"})).unwrap();
+    app.call("run", json!({"id": id, "action": "show_tasks"})).unwrap();
+    let r = wait(&app, &id);
+    assert!(last(&r)["text"].as_str().unwrap().contains("Access needed"), "{}", texts(&r));
+}
+
+fn find(dir: &std::path::Path, needle: &str, out: &mut Vec<String>) {
+    for e in std::fs::read_dir(dir).unwrap().flatten() {
+        if e.path().is_dir() {
+            find(&e.path(), needle, out);
+        } else if String::from_utf8_lossy(&std::fs::read(e.path()).unwrap()).contains(needle) {
+            out.push(e.file_name().to_string_lossy().into_owned());
+        }
+    }
+}
+
+#[test]
+fn a_key_typed_into_the_chat_is_not_stored() {
+    let net = Fake::new();
+    llm(&net, |_, _| panic!("nothing may reach the LLM"));
+    let app = app(&net);
+    let id = app.call("create", json!({"purpose": ""})).unwrap()["id"].as_str().unwrap().to_string();
+    assert!(texts(&wait(&app, &id)).contains("What should this bot do?"));
+    app.call("send", json!({"id": id, "text": "my key is ghp_abcdefghijklmnop123456"})).unwrap();
+    let r = wait(&app, &id);
+    assert!(texts(&r).contains("[removed: this looked like a password or key]"), "{}", texts(&r));
+    let mut holders = vec![];
+    find(app.harness().home.dir(), "ghp_abcdefghijklmnop123456", &mut holders);
+    assert!(holders.is_empty(), "{holders:?}");
+}
+
+#[test]
+fn without_a_model_it_says_so_and_goes_on_when_there_is_one() {
+    let net = Fake::new();
+    stories(&net);
+    let mut plan = stories_plan("/x");
+    (plan["needs"], plan["actions"]) = (json!([]), json!([plan["actions"][0].clone()]));
+    llm(&net, move |system, text| builder_llm(system, text, &plan).unwrap());
+    net.on(|r| r.url.ends_with("/models").then(|| reply(200, &json!({"data": [{"id": "openai/gpt-oss-120b", "context_window": 131072}]}))));
+    let h = Harness::with(common::home(), net.clone(), chrono::Local::now, |_| {}, |_| Ok(()));
+    let app = App::new(h);
+    assert_eq!(app.call("status", json!({})).unwrap()["model"], Value::Null);
+    let id = app.call("create", json!({"purpose": "show me the top stories"})).unwrap()["id"].as_str().unwrap().to_string();
+    let r = wait(&app, &id);
+    assert_eq!((r["status"].as_str(), last(&r)["data"]["connect"].as_bool()), (Some("failed"), Some(true)), "{}", texts(&r));
+    let saved = app.call("key_save", json!({"name": "GROQ_API_KEY", "value": "gsk_test_only_not_a_real_key_2"})).unwrap();
+    assert_eq!(saved["works"], true, "{saved}");
+    assert_eq!(app.call("status", json!({})).unwrap()["model"]["window"]["context"], 131072);
+    let r = wait(&app, &id);
+    assert_eq!(r["status"], "awaiting_confirm", "{}", texts(&r));
+}

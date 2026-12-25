@@ -12,3 +12,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .DS_Store
+
+# Desktop app builds
+/desktop/target/
+/desktop/app/gen/

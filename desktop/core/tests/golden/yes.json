@@ -1,0 +1,164 @@
+[
+ {
+  "text": "yes",
+  "yes": true,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "Yes!",
+  "yes": true,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "ok",
+  "yes": true,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "go ahead",
+  "yes": true,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "please",
+  "yes": false,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "it",
+  "yes": false,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "do it",
+  "yes": true,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "that works",
+  "yes": true,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "yes but at 8",
+  "yes": false,
+  "done": false,
+  "retry": false
+ },
+ {
+  "text": "yes?",
+  "yes": false,
+  "done": false,
+  "retry": false
+ },
+ {
+  "text": "haan ji",
+  "yes": true,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "kar do",
+  "yes": true,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "👍",
+  "yes": true,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "sure, looks good",
+  "yes": true,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "no",
+  "yes": false,
+  "done": false,
+  "retry": false
+ },
+ {
+  "text": "",
+  "yes": false,
+  "done": false,
+  "retry": false
+ },
+ {
+  "text": "thanks",
+  "yes": false,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "ok ok ok ok ok ok ok",
+  "yes": false,
+  "done": false,
+  "retry": false
+ },
+ {
+  "text": "done",
+  "yes": false,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "I've added them",
+  "yes": false,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "I have pasted the key",
+  "yes": false,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "try again",
+  "yes": false,
+  "done": false,
+  "retry": true
+ },
+ {
+  "text": "retry",
+  "yes": false,
+  "done": false,
+  "retry": true
+ },
+ {
+  "text": "once more",
+  "yes": false,
+  "done": false,
+  "retry": true
+ },
+ {
+  "text": "confirmed",
+  "yes": true,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "build it",
+  "yes": true,
+  "done": true,
+  "retry": false
+ },
+ {
+  "text": "yes, build it please",
+  "yes": true,
+  "done": true,
+  "retry": false
+ }
+]

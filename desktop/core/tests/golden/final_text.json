@@ -1,0 +1,22 @@
+[
+ {
+  "text": "<think>hm</think> yes",
+  "want": "yes"
+ },
+ {
+  "text": "  plain ",
+  "want": "plain"
+ },
+ {
+  "text": "<|channel|>analysis hm <|channel|>final<|message|>Hello<|end|>",
+  "want": "Hello"
+ },
+ {
+  "text": "a <think>b</think>",
+  "want": "a <think>b</think>"
+ },
+ {
+  "text": "<think>\nlong\n</think>\n\nok",
+  "want": "ok"
+ }
+]
