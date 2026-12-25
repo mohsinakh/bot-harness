@@ -101,13 +101,15 @@ Measured in the app on 25 December 2026, with bots that were not in the training
 - **Two sets of examples** are new in 0.2.0: when a bot is built, the LLM is asked a second time for the messages that the first
   set misses. This helps the original Laya too and costs one more LLM request per bot. Build an older bot again to give it the
   second set.
-- **Not all of the last column comes from the new weights.** With the weights alone it is 78.0%, 82.1% and 91.5%. The rest is
-  Laya's own answer as a second opinion, and a formula for how sure a decision is.
+- **Not all of the last column comes from the new weights.** With two sets and only the weights changed it is 78.0%, 82.1% and
+  91.5%. The rest is Laya's own answer as a second opinion, and a formula for how sure a decision is.
 - **Expect a smaller gain with your own messages.** The messages by real people come from the same public sets as the training
   messages. Other kinds of requests were tested, but the way of writing is alike.
 - **In the last group the difference may be chance.** There are too few messages to tell.
-- **It is slower,** because it also reads what every action of the bot is for.
-- An action that changes something always needs the LLM's agreement, with either version.
+- **It is slower,** because it also reads what every action of the bot is for. The two servers are the ones that GitHub builds
+  this app on. They were timed with weights of the same size. A computer with more cores should be faster.
+- **It is still wrong at times when it is sure.** An action that changes a file, a website or anything else outside the app
+  therefore always needs the LLM's agreement. Notes that a bot keeps for itself, such as a shopping list, can change without it.
 
 **Credits.** The base model is [laya-multilingual](https://huggingface.co/convaiinnovations/laya-multilingual) by Convai
 Innovations (Apache-2.0). The messages by real people come from
