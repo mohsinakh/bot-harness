@@ -1,3 +1,11 @@
+**New in 0.2.1**
+
+- Before a bot changes a list or note that it keeps for you, the LLM now checks that this is what your message asks for. Laya
+  alone was enough before, and could be wrong. This costs one small LLM request per change. It also works for bots that you
+  already have.
+- The LLM now also considers what a plain statement such as "im out of eggs" means for you. Both can still be wrong. The
+  line under each answer shows which action ran.
+
 **New in 0.2.0**
 
 - Laya, the open decision model, now runs inside the app. No Python and no server are needed: choose its folder under

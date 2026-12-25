@@ -108,8 +108,9 @@ Measured in the app on 25 December 2026, with bots that were not in the training
 - **In the last group the difference may be chance.** There are too few messages to tell.
 - **It is slower,** because it also reads what every action of the bot is for. The two servers are the ones that GitHub builds
   this app on. They were timed with weights of the same size. A computer with more cores should be faster.
-- **It is still wrong at times when it is sure.** An action that changes a file, a website or anything else outside the app
-  therefore always needs the LLM's agreement. Notes that a bot keeps for itself, such as a shopping list, can change without it.
+- **It is still wrong at times when it is sure.** An action that changes something therefore always needs the LLM's agreement:
+  a file, a website, or since version 0.2.1 also a list or note that the bot keeps for you. The LLM can be wrong as well: asked
+  about "im out of eggs", it first agreed to take eggs off a shopping list, until its question was made clearer.
 
 **Credits.** The base model is [laya-multilingual](https://huggingface.co/convaiinnovations/laya-multilingual) by Convai
 Innovations (Apache-2.0). The messages by real people come from

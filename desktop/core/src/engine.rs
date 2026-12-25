@@ -14,6 +14,7 @@ use serde_json::{json, Map, Value};
 
 use crate::app::Harness;
 use crate::args;
+use crate::check;
 use crate::home::{new_id, with_scope, Scope};
 use crate::llm::opts;
 use crate::models::{Action, ArgType, Bot, Effect, Kind, Message, NeedKind, Role, RouteDecision, RunResult, ScriptResult, ScriptStep, Step, UseStep, LLM_ANSWER};
@@ -21,7 +22,7 @@ use crate::results::{self, items, Data};
 use crate::sandbox::{self, Job, SCRIPT_SECONDS};
 use crate::text::{dumps, estimate_tokens, first, head, plain};
 use crate::web::{Folder, Reach, Secret, ACCESS, NETWORK};
-use crate::wire::{assistant, system, user, Msg, Target, Why};
+use crate::wire::{assistant, system, user, Msg, Target, Think, Why};
 
 /// A set-up check needs a few items in an llm step, not all of them.
 const VERIFY_ITEMS: usize = 3;
@@ -210,7 +211,7 @@ impl Harness {
             }
         }
         // The router can be confidently wrong, so an action that changes something needs the LLM's agreement as well.
-        info.checked = decision.sure && bot.action(&decision.label).is_some_and(Action::writes);
+        info.checked = decision.sure && bot.action(&decision.label).is_some_and(|a| self.changes_something(bot, a));
         let (label, by) = if decision.sure && !info.checked { (decision.label.clone(), decision.source.clone()) } else { self.llm_route(bot, text, message, &decision) };
         info.decided_by = Some(by);
         match bot.action(&label) {
@@ -220,6 +221,20 @@ impl Harness {
                 self.chat_answer(bot, text, message, &decision, info)
             }
         }
+    }
+
+    /// Files, websites and tools, or notes that the bot keeps for the user, such as a shopping list.
+    fn changes_something(&self, bot: &Bot, action: &Action) -> bool {
+        action.writes() || self.changes_notes(bot, action)
+    }
+
+    /// Read from the scripts themselves, so it also holds for bots that were built before. An action that fetches something and
+    /// needs nothing from the user only remembers what it has already shown. That is not worth another LLM call.
+    fn changes_notes(&self, bot: &Bot, action: &Action) -> bool {
+        let Ok(folder) = self.home.scripts_dir(&bot.id) else { return false };
+        let sources: Vec<String> = action.scripts().filter_map(|s| std::fs::read_to_string(folder.join(&s.file)).ok()).collect();
+        let fetches = action.steps.iter().any(|s| matches!(s, Step::Use(_))) || sources.iter().any(|s| check::reads_outside(s));
+        sources.iter().any(|s| check::sets_state(s)) && !(fetches && action.args.iter().all(|a| !a.required))
     }
 
     // ---------- which option ----------
@@ -234,13 +249,19 @@ impl Harness {
         let turns = self.turns(bot, message);
         let recent: Vec<String> = turns.iter().rev().skip(1).take(4).rev().map(|m| if m.role == Role::User { format!("User: {}", head(&m.text, 200)) } else { mark(m) }).collect();
         let prompt = [
-            system(format!("Pick the one option that should handle the user's message. Pick llm_answer when no other option clearly fits.\nOptions:\n{}",
+            system(format!("Pick the one option that should handle the user's message. Pick llm_answer when no other option clearly fits. \
+                A message may state a fact instead of asking for something. Then think of what follows from it for this user, and pick the option that does \
+                what they would want done about it.\n{}Options:\n{}",
+                bot.plan.as_ref().map(|p| format!("The bot: {}\n", p.summary)).unwrap_or_default(),
                 options.iter().map(|(k, v)| format!("- {k}: {}", plain(v))).collect::<Vec<_>>().join("\n"))),
             user(format!("{}Message: {text}", if recent.is_empty() { String::new() } else { format!("Earlier:\n{}\n\n", recent.join("\n")) })),
         ];
         let shape = json!({"type": "object", "properties": {"option": {"enum": options.keys().collect::<Vec<_>>()}}, "required": ["option"]});
         self.show(bot, "Choosing what to do");
-        let (label, by, error) = match self.json_value(&prompt, &shape, opts("run.route").max(300)) {
+        // With little thought, models take "I'm out of eggs" for "take eggs off the shopping list". That matters where something can change.
+        let careful = bot.plan.iter().flat_map(|p| &p.actions).any(|a| self.changes_something(bot, a));
+        let how = opts("run.route").max(300).think(if careful { Think::Medium } else { Think::Low });
+        let (label, by, error) = match self.json_value(&prompt, &shape, how) {
             Ok(v) => (plain(&v["option"]), "llm", None),
             Err(e) => (LLM_ANSWER.to_string(), "fallback", Some(e.message)),
         };
@@ -371,7 +392,7 @@ impl Harness {
         let wanted = crate::rx!(r#"^[\s`*"']*RUN:\s*[`*]*([a-z][a-z0-9_]*)[\s`*"'.]*$"#).captures(&reply).and_then(|c| bot.action(&c[1]));
         // This call saw old results, so its word is not enough for a change: a check that sees none has to agree. When that
         // check has just picked no action, it is not asked again.
-        if let Some(a) = wanted.filter(|a| a.writes()) {
+        if let Some(a) = wanted.filter(|a| self.changes_something(bot, a)) {
             if info.decided_by.as_deref() == Some("llm") || self.llm_route(bot, text, message, decision).0 != a.name {
                 return (Kind::Text, format!("I did not run {}, because it changes something and I was not sure that you want it. If you do, please ask for it in your own words. These are the things I can do:\n{actions}", a.name));
             }

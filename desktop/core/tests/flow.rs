@@ -328,3 +328,76 @@ fn without_a_model_it_says_so_and_goes_on_when_there_is_one() {
     let r = wait(&app, &id);
     assert_eq!(r["status"], "awaiting_confirm", "{}", texts(&r));
 }
+
+/// A list that the bot keeps in its own memory, and stories of which it remembers what it has shown.
+#[test]
+fn a_change_to_the_bots_own_notes_needs_the_llm_as_well() {
+    let net = Fake::new();
+    stories(&net);
+    let script = |name: &str, purpose: &str| json!([{"kind": "script", "file": format!("{name}.js"), "effect": "read", "purpose": purpose}]);
+    let item = json!([{"name": "item", "type": "string", "description": "The thing", "required": true}]);
+    let plan = json!({"summary": "Keeps a shopping list.", "needs": [], "hosts": ["https://stories.example.com/"], "schedules": [], "assumptions": [], "actions": [
+        {"name": "add_item", "description": "The user wants something on the list", "args": item, "steps": script("add_item", "Adds args.item to the list in ctx.state. Items: id.")},
+        {"name": "remove_item", "description": "The user wants something off the list", "args": item, "steps": script("remove_item", "Takes args.item off the list in ctx.state. Items: id.")},
+        {"name": "show_list", "description": "The user wants to see the list", "steps": script("show_list", "Reads the list from ctx.state. Items: id, title.")},
+        {"name": "new_stories", "description": "The user wants the stories that are new", "steps": script("new_stories", "GET stories with ctx.http, only the new ones. Items: id, title.")}]});
+    let code = |body: &str| format!("```js\nfunction run(ctx, args, data) {{\n  const list = ctx.state.get('shopping_list', []);\n  {body}\n}}\n```");
+    let routed = Arc::new(Mutex::new("add_item".to_string()));
+    let answer = routed.clone();
+    llm(&net, move |system, text| {
+        let row = |verb: &str| -> Vec<String> { ["milk", "eggs", "bread", "soap", "rice", "tea", "jam", "salt", "oil", "corn", "figs", "nuts"].iter().map(|x| verb.replace('_', x)).collect() };
+        if system.starts_with("Pick the one option") {
+            json!({"option": *answer.lock().unwrap()}).to_string()
+        } else if system.starts_with("Read these arguments") {
+            json!({"item": "eggs"}).to_string()
+        } else if system.starts_with("You write one small JavaScript") {
+            let is = |file: &str| text.contains(&format!("The file to write: {file}.js"));
+            if is("add_item") { code("ctx.state.set('shopping_list', [...list, args.item]);\n  return {items: [{id: args.item}]};") }
+            else if is("remove_item") { code("ctx.state.set('shopping_list', list.filter((x) => x !== args.item));\n  return {items: [{id: args.item}]};") }
+            else if is("show_list") { code("return {items: list.map((x) => ({id: x, title: x}))};") }
+            else { code("const rows = ctx.http.get('https://stories.example.com/top').check().json();\n  ctx.state.set('new_stories_seen', rows.map((s) => s.id));\n  return {items: rows.map((s) => ({id: String(s.id), title: s.title}))};") }
+        } else if system.starts_with("A small fast model") {
+            let rows = [("add_item", row("add _ to it")), ("remove_item", row("remove _ from it")), ("new_stories", STORIES.iter().map(|s| s.to_string()).collect()),
+                ("show_list", ["show my shopping list", "shopping list please", "what is on the shopping list", "see the shopping list", "display shopping list", "my shopping list", "open the shopping list", "whole shopping list", "read me the shopping list", "shopping list now", "the shopping list", "shopping list?"].map(String::from).to_vec())];
+            let rows: Vec<(&str, Vec<&str>)> = rows.iter().map(|(n, r)| (*n, r.iter().map(String::as_str).collect())).collect();
+            lessons(&rows.iter().map(|(n, r)| (*n, r.as_slice())).collect::<Vec<_>>())
+        } else if system.contains("just ran for the user") {
+            "Done.".into()
+        } else {
+            builder_llm(system, text, &plan).unwrap_or_else(|| panic!("an unexpected question to the LLM: {system}"))
+        }
+    });
+    let app = app(&net);
+    let bot = app.call("create", json!({"purpose": "keep my shopping list, and show me new stories when I ask"})).unwrap();
+    let id = bot["id"].as_str().unwrap().to_string();
+    wait(&app, &id);
+    app.call("confirm", json!({"id": id, "values": {}})).unwrap();
+    let r = wait(&app, &id);
+    assert_eq!(r["status"], "ready", "{}", texts(&r));
+    let say = |text: &str| {
+        app.call("send", json!({"id": id, "text": text})).unwrap();
+        let r = wait(&app, &id);
+        let d = last(&r)["data"].clone();
+        (d["route"]["label"].as_str().unwrap().to_string(), d["route"]["sure"].as_bool().unwrap(), d["checked"].as_bool().unwrap(), d["final"].as_str().unwrap().to_string(), texts(&r))
+    };
+    let list = || app.harness().home.state(&id)["shopping_list"].clone();
+
+    // The classifier is sure, and the LLM is asked as well. It wins.
+    let (label, sure, checked, done, all) = say("add eggs to it");
+    assert_eq!((label.as_str(), sure, checked, done.as_str()), ("add_item", true, true, "add_item"), "{all}");
+    assert_eq!(list(), json!(["eggs"]));
+    let (label, sure, checked, done, all) = say("remove eggs from it");
+    assert_eq!((label.as_str(), sure, checked, done.as_str()), ("remove_item", true, true, "add_item"), "{all}");
+    assert_eq!(list(), json!(["eggs", "eggs"]), "nothing was taken off");
+
+    // That question gets more thought, and says what the bot is for.
+    let asked = net.seen.lock().unwrap().iter().rev().filter(|r| r.url.ends_with("/chat/completions")).map(Request::json).find(|b| b["messages"][0]["content"].as_str().unwrap().starts_with("Pick the one option")).unwrap();
+    assert_eq!(asked["reasoning_effort"], "medium");
+    assert!(asked["messages"][0]["content"].as_str().unwrap().contains("The bot: Keeps a shopping list.\nOptions:\n- add_item"), "{asked}");
+
+    // Reading the list, and fetching something while remembering what was shown, need no second look.
+    for (text, action) in [("show my shopping list", "show_list"), ("new stories today", "new_stories")] {
+        let (label, sure, checked, done, all) = say(text);
+        assert_eq!((label.as_str(), sure, checked, done.as_str()), (action, true, false, action), "{all}");
+    }
+}

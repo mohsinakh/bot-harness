@@ -7,7 +7,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use common::{reply, text, with, Fake};
-use harness::check::{check, tidy};
+use harness::reference::READ_EXAMPLE;
+use harness::check::{check, reads_outside, sets_state, tidy};
 use harness::models::{Effect, Plan, ScriptResult};
 use harness::sandbox::{run, Job};
 use harness::web::{parse_feed, Folder, Reach, Secret};
@@ -275,4 +276,16 @@ fn bad_scripts_are_explained() {
         let found = check(code, "a.js", effect, &plan());
         assert!(found.iter().any(|p| p.contains(wanted)), "{code}\n{found:?}");
     }
+}
+
+#[test]
+fn it_sees_which_scripts_change_what_a_bot_remembers() {
+    for source in ["ctx.state.set('list', [])", "ctx . state . set('list', [])", "const s = ctx.state;\ns.set('list', [])", "const {state} = ctx; state.set('list', [])",
+        "const {state: s} = ctx; s.set('list', [])", "const {set} = ctx.state;", "ctx.state['set']('list', [])"] {
+        assert!(sets_state(source), "{source}");
+    }
+    for source in ["const list = ctx.state.get('list', []);\nconst m = new Map(); m.set(1, list)", "return {items: [], statement: 1}", "const old = ctx.state.get('state', {})"] {
+        assert!(!sets_state(source), "{source}");
+    }
+    assert!(reads_outside(READ_EXAMPLE) && sets_state(READ_EXAMPLE) && !reads_outside("ctx.state.set('list', [])"));
 }

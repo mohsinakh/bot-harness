@@ -93,6 +93,16 @@ pub fn check_file(source: &str, file: &str, functions: &[&str], bot: Option<(Eff
     c.problems
 }
 
+/// Does it change what the bot remembers? A script that keeps ctx.state under another name counts as well.
+pub fn sets_state(source: &str) -> bool {
+    crate::rx!(r"\bstate\s*(?:\.\s*set\b|\[|:\s*\w+\s*[,}])|=\s*ctx\s*\.\s*state\s*(?:[;,)\r\n]|$)").is_match(source)
+}
+
+/// Does it get anything from outside: a website, a feed, a file or a tool?
+pub fn reads_outside(source: &str) -> bool {
+    crate::rx!(r"\bctx\s*\.\s*(?:http|rss|files|mcp)\b").is_match(source)
+}
+
 /// The script with every error let through that a `catch` would swallow, such as a wrong field name. Network errors stay
 /// caught. None when it hides nothing.
 pub fn without_hiding(source: &str) -> Option<String> {

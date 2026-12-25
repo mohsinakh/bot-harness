@@ -57,8 +57,11 @@ says, the catalogue, the usual size of the model's family. Prompts, replies, lis
 What no longer fits in the history is summed up once; the chat on disk stays whole.
 
 **Decisions.** Jev with a key, else Laya inside the app, else a running Laya server (`laya-serve`), else the app's own small
-classifier for clear messages and the LLM for the rest. An action that changes a file, a website or anything else outside the
-app always needs the LLM's agreement. A script that only changes `ctx.state`, the bot's own notes, does not count as one.
+classifier for clear messages and the LLM for the rest. An action that changes a file, a website or the bot's own
+notes (`ctx.state`) always needs the LLM's agreement. The app reads from the scripts which actions change notes, so this also
+holds for bots that were built before. One exception: an action that fetches something and has no required argument only
+remembers what it has already shown, and is not checked. A bot that can change something gets more thought from the LLM for
+each such decision; one that only reads gets the quick version.
 
 **Laya inside the app** needs a folder with its weights (Connections, Laya). The app reads the weights where they are and
 runs 14 of the 22 layers on the processor. A small classifier per bot learns from what layers 8, 11 and 14 make of the example
