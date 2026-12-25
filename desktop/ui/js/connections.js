@@ -103,7 +103,7 @@ export function deciderChooser(changed) {
   const draw = () => box.replaceChildren(h("div", { class: "opts" }, [["jev", "Jev"], ["laya", "Laya"], ["llm", "LLM"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(k === tab), onclick: () => { tab = k; said.textContent = ""; draw(); if (k === "laya" && !d.laya_url && !d.laya_folder) look(); } }, t, d.using.id === k ? h("span", { class: "note" }, d.trouble ? " off" : " in use") : ""))), ...[parts[tab]()].flat().filter(Boolean), said);
   async function look() {
     tell("Looking for Laya on this computer…", true);
-    try { const a = await call("laya_find"); tell(a.said, true); await fresh(); } catch { tell("Laya was not found in its usual places. Choose its folder."); }
+    try { const a = await call("laya_find"); tell(a.said, true); await fresh(); } catch { tell("", true); } // the text above says to choose the folder
   }
   draw();
   if (d.trouble && tab === d.using.id) tell(`${d.trouble}. Until then the LLM decides.`.replace("..", "."));
