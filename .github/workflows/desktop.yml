@@ -32,7 +32,7 @@ jobs:
           workspaces: desktop
           cache-on-failure: true
       - name: Tests
-        run: cargo test -p harness --locked --no-fail-fast
+        run: cargo test -p harness -p laya --locked --no-fail-fast
       - name: Packages
         working-directory: desktop/app
         run: npx --yes "$TAURI" build --bundles deb,appimage --ci
@@ -98,7 +98,7 @@ jobs:
           workspaces: desktop
           cache-on-failure: true
       - name: Tests
-        run: cargo test -p harness --locked --no-fail-fast
+        run: cargo test -p harness -p laya --locked --no-fail-fast
       - name: Installer
         working-directory: desktop/app
         run: npx --yes $env:TAURI build --bundles nsis --ci

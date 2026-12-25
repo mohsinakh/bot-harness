@@ -1,6 +1,7 @@
 //! Everything in one place: the folder, the network, the clock, and what is running.
 
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
@@ -29,6 +30,8 @@ pub struct Inner {
     pub clock: Box<dyn Fn() -> DateTime<Local> + Send + Sync>,
     pub sleep: Box<dyn Fn(Duration) + Send + Sync>,
     pub routers: Mutex<HashMap<String, Arc<Trained>>>,
+    /// Laya inside the app, once it was used, and the folder it was opened from.
+    pub laya: Mutex<Option<(PathBuf, Arc<laya::Laya>)>>,
     catalogue: RwLock<Option<Arc<Catalogue>>>,
     /// Opens a web page in the user's browser.
     pub open: Box<dyn Fn(&str) -> Result<(), String> + Send + Sync>,
@@ -50,7 +53,7 @@ impl Harness {
     /// The clock and the waiting are given from outside, so tests need not wait.
     pub fn with(home: Home, net: Arc<dyn Net>, clock: impl Fn() -> DateTime<Local> + Send + Sync + 'static, sleep: impl Fn(Duration) + Send + Sync + 'static,
         open: impl Fn(&str) -> Result<(), String> + Send + Sync + 'static) -> Harness {
-        Harness(Arc::new(Inner { home, net, clock: Box::new(clock), sleep: Box::new(sleep), open: Box::new(open), routers: Mutex::default(), catalogue: RwLock::default(),
+        Harness(Arc::new(Inner { home, net, clock: Box::new(clock), sleep: Box::new(sleep), open: Box::new(open), routers: Mutex::default(), laya: Mutex::default(), catalogue: RwLock::default(),
             lists: Mutex::default(), renewing: Mutex::default(), doing: Mutex::default(), decider_trouble: Mutex::default(), stopping: Mutex::default() }))
     }
     /// For parts that wait on their own thread.

@@ -769,7 +769,7 @@ fn router_line(report: &Map<String, Value>) -> String {
         }
     };
     if engine.is_empty() {
-        line += " With a Jev key or a running Laya, more messages are decided without the LLM: see Connections.";
+        line += " With a Jev key or Laya, more messages are decided without the LLM: see Connections.";
     }
     for w in report.get("warnings").and_then(Value::as_array).into_iter().flatten() {
         line += &format!("\n- Note: {}", plain(w));

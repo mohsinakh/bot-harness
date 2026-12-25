@@ -9,7 +9,7 @@ to install and use the app is in the [main readme](../README.md).
 ## Run and build
 
 ```bash
-cargo test -p harness                                     # no network, no key
+cargo test -p harness -p laya                             # no network, no key
 cargo run -p harness --example serve "" 8790              # the interface in a browser, at http://127.0.0.1:8790
 cd app && npx @tauri-apps/cli@2.13.1 build --bundles app,dmg   # Mac, needs the Xcode command line tools
 ```
@@ -44,6 +44,7 @@ A push to the branch `desktop-app` tests the app on Linux at GitHub, builds its 
 
 | Folder | What it is |
 |---|---|
+| `laya/` | Laya's encoder in Rust, read from Laya's own weights |
 | `core/` | everything except the window. `api.rs` is the one door: a command and JSON in, JSON out |
 | `app/` | the window (Tauri 2) |
 | `ui/` | the interface, plain HTML, CSS and JavaScript without a build step |
@@ -55,9 +56,25 @@ size of the context window comes from, in this order: what you set, what an erro
 says, the catalogue, the usual size of the model's family. Prompts, replies, list jobs and the chat history follow it.
 What no longer fits in the history is summed up once; the chat on disk stays whole.
 
-**Decisions.** Jev with a key, else a running Laya (`laya-serve`), else the app's own small classifier for clear messages
-and the LLM for the rest. An action that changes something always needs the LLM's agreement. `tools/start_laya.sh` starts the Laya of this project
-on a Mac that has the Python harness set up; the app finds it there.
+**Decisions.** Jev with a key, else Laya inside the app, else a running Laya server (`laya-serve`), else the app's own small
+classifier for clear messages and the LLM for the rest. An action that changes something always needs the LLM's agreement.
+
+**Laya inside the app** needs the folder `laya-multilingual` (Connections, Laya). The app reads the weights where they are and
+runs 14 of the 22 layers on the processor. A small classifier per bot learns from what layers 8, 11 and 14 make of the example
+messages, from their letters, and from up to three copies of each example with short forms and slips of the finger. Measured on
+an M1 with 8 GB, Laya loaded on both sides, 183 test messages that no setting was tuned on:
+
+| | Python harness | This app |
+|---|---|---|
+| Picks the right action | 84.7% | 89.6% |
+| Decides without the LLM | 62.3%, 96.5% of those right | 73.2%, 97.0% of those right |
+| Time per message, one a second | 29 ms | 14 ms |
+| Own memory with Laya loaded | 1,440 MB | 25 MB, and 195 MB of the weights file that the system may drop |
+| Ready after the start | 6 to 7 s | 0.5 s the first time, then a few milliseconds |
+
+Repeat it: `cargo run --release --example measure -- final <folder>`, `cargo run --release --example bench -- <folder>` and
+`tools/bench_python.py`. Tune with the messages in `test` and with the bot `news_dev`, never with `final`.
+`laya/examples/compare.rs` checks the numbers against Laya's Python side.
 
 **Scripts** are JavaScript in QuickJS, inside the app. They have no file system, network or programs of their own, only
 `ctx`: the approved websites over https, the approved folders, and the tools and connector actions in the plan. A key is a

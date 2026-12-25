@@ -1,10 +1,15 @@
-//! Jev or Laya: which option of a bot fits a message? Both speak the same protocol, POST /v1/systemone.
+//! Jev or Laya: which option of a bot fits a message? Jev and a Laya server speak the same protocol, POST /v1/systemone,
+//! and give a probability for each option. Laya inside the app gives more: what its inner layers make of the message.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use serde_json::{json, Value};
 
 use crate::app::Harness;
 use crate::models::RouterSpec;
 use crate::net::{Request, Response, Trouble};
+use crate::router::Reading;
 use crate::settings::EngineKind;
 use crate::text::first;
 
@@ -14,6 +19,9 @@ pub const LAYA_KEY: &str = "LAYA_API_KEY";
 /// Where laya-serve listens unless told otherwise.
 pub const LAYA_URL: &str = "http://127.0.0.1:8000";
 const JEV: &str = "https://api.typesafe.ai";
+/// The layers of Laya that a decision reads. Short messages are told apart best in the middle; the later ones look for an
+/// answer to Laya's own kind of question. Layers after the last one here are never run.
+pub const LAYERS: [usize; 3] = [8, 11, 14];
 /// How many example messages go to Laya at once. More would block the chat of another bot for too long.
 const BATCH: usize = 16;
 
@@ -21,6 +29,8 @@ const BATCH: usize = 16;
 pub enum Decider {
     Jev { key: String, model: String },
     Laya { url: String, key: Option<String> },
+    /// Laya inside the app, from the folder with its weights.
+    Own { folder: PathBuf },
 }
 
 impl Decider {
@@ -29,18 +39,23 @@ impl Decider {
         match self {
             Decider::Jev { model, .. } => format!("jev {model}"),
             Decider::Laya { .. } => "laya".into(),
+            Decider::Own { .. } => "laya inside".into(),
         }
     }
     pub fn name(&self) -> &'static str {
         match self {
             Decider::Jev { .. } => "Jev",
-            Decider::Laya { .. } => "Laya",
+            Decider::Laya { .. } | Decider::Own { .. } => "Laya",
         }
+    }
+    pub fn reads_layers(&self) -> bool {
+        matches!(self, Decider::Own { .. })
     }
     fn request(&self, path: &str, body: Option<&Value>) -> Request {
         let (base, key) = match self {
             Decider::Jev { key, .. } => (JEV, Some(key)),
             Decider::Laya { url, key } => (url.trim_end_matches('/'), key.as_ref()),
+            Decider::Own { .. } => unreachable!("Laya inside the app is not asked over the network"),
         };
         let url = format!("{base}{path}");
         let request = body.map_or_else(|| Request::get(&url), |b| Request::post(&url, b));
@@ -53,17 +68,56 @@ impl Harness {
     pub fn decider(&self) -> Option<Decider> {
         let engine = self.home.settings().engine;
         let jev = || self.home.key(JEV_KEY).map(|key| Decider::Jev { key, model: engine.jev_model.clone() });
-        let laya = || (!engine.laya_url.is_empty()).then(|| Decider::Laya { url: engine.laya_url.clone(), key: self.home.key(LAYA_KEY) });
+        let own = || (!engine.laya_folder.is_empty()).then(|| Decider::Own { folder: engine.laya_folder.clone().into() });
+        let served = || (!engine.laya_url.is_empty()).then(|| Decider::Laya { url: engine.laya_url.clone(), key: self.home.key(LAYA_KEY) });
         match engine.kind {
-            EngineKind::Auto => jev().or_else(laya),
+            EngineKind::Auto => jev().or_else(own).or_else(served),
             EngineKind::Jev => jev(),
-            EngineKind::Laya => laya(),
+            EngineKind::Laya => own().or_else(served),
             EngineKind::Llm => None,
         }
     }
 
+    /// Laya inside the app. It is opened with the first message and stays open; that takes a millisecond, because its weights
+    /// are only looked at where they are on disk.
+    pub fn laya(&self, folder: &Path) -> Result<Arc<laya::Laya>, String> {
+        let mut open = self.laya.lock().unwrap();
+        if let Some((_, laya)) = open.as_ref().filter(|(of, _)| of == folder) {
+            return Ok(laya.clone());
+        }
+        let laya = Arc::new(laya::Laya::open(folder, &self.home.data().join("laya-tokenizer.bin"))?);
+        if laya.layers() < LAYERS[LAYERS.len() - 1] {
+            return Err("This Laya has fewer layers than the app reads.".into());
+        }
+        *open = Some((folder.into(), laya.clone()));
+        Ok(laya)
+    }
+
+    /// Where the weights of Laya may be: in the app's own folder, or where HARNESS_LAYA_DIR says.
+    pub fn usual_laya_folders(&self) -> Vec<PathBuf> {
+        let told = std::env::var_os("HARNESS_LAYA_DIR").map(PathBuf::from);
+        told.into_iter().chain([self.home.data().join("laya")]).filter(|f| f.join("model.safetensors").is_file()).collect()
+    }
+
+    /// What the engine says about each text.
+    pub fn readings(&self, d: &Decider, spec: &RouterSpec, texts: &[String]) -> Result<Vec<Reading>, String> {
+        let Decider::Own { folder } = d else {
+            return Ok(self.option_scores(d, spec, texts)?.into_iter().map(Reading::Scores).collect());
+        };
+        let started = std::time::Instant::now();
+        let laya = self.laya(folder).inspect_err(|e| self.decider_trouble.lock().unwrap().clone_from(e))?;
+        let out = laya.read(texts, &LAYERS).into_iter().map(Reading::Layers).collect();
+        self.home.log("decide.call", json!({"engine": d.id(), "states": texts.len(), "ms": started.elapsed().as_millis() as u64}));
+        Ok(out)
+    }
+
     /// Does it answer, and does it take the key? Costs nothing. The answer says what it is in a few words.
     pub fn test_decider(&self, d: &Decider) -> Result<String, String> {
+        if let Decider::Own { folder } = d {
+            let started = std::time::Instant::now();
+            self.laya(folder)?.read(&["hi"], &LAYERS);
+            return Ok(format!("Laya runs inside the app. It answered in {} ms.", started.elapsed().as_millis().max(1)));
+        }
         let path = if matches!(d, Decider::Jev { .. }) { "/v1/models" } else { "/health" };
         let answer = self.net.send(&d.request(path, None).seconds(8)).map_err(|e| unreachable(d, e.kind))?;
         if answer.status != 200 {
@@ -82,6 +136,7 @@ impl Harness {
                 Ok(format!("Laya answers{device}."))
             }
             Decider::Laya { url, .. } => Err(format!("Something answers at {url}, but it is not Laya.")),
+            Decider::Own { .. } => unreachable!("answered above"),
         }
     }
 
@@ -159,6 +214,7 @@ fn unreachable(d: &Decider, kind: Trouble) -> String {
         (_, Trouble::Timeout) => format!("{} took too long to answer.", d.name()),
         (Decider::Jev { .. }, _) => "Could not reach api.typesafe.ai. Check the internet connection.".into(),
         (Decider::Laya { url, .. }, _) => format!("Laya is not answering at {url}. Start it with: laya-serve"),
+        (Decider::Own { .. }, _) => "Laya could not be read.".into(),
     }
 }
 

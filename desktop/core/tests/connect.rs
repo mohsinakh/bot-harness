@@ -10,7 +10,7 @@ use common::{reply, text, with, Fake};
 use harness::api::App;
 use harness::app::Harness;
 use harness::llm::opts;
-use harness::models::{Effect, Kind, Role};
+use harness::models::{Effect, Kind, Role, RouterSpec};
 use harness::net::Request;
 use harness::settings::ModelChoice;
 use harness::wire::{system, user, Why};
@@ -69,6 +69,34 @@ fn a_running_laya_is_found_and_used() {
     assert_eq!(app.call("decisions_check", json!({})).unwrap()["trouble"], "");
     net.at("http://127.0.0.1:8000/health", reply(503, &json!({})));
     assert!(app.call("decisions_check", json!({})).unwrap()["trouble"].as_str().unwrap().starts_with("Laya answered with an error"));
+}
+
+/// With a very small model that has random weights. It decides nothing useful, but it goes the whole way.
+#[test]
+fn laya_runs_inside_the_app() {
+    let net = Fake::new();
+    let h = harness(&net);
+    let app = App::new(h.clone());
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../laya/tests/tiny");
+    let nowhere = app.call("decisions_set", json!({"laya_folder": "/nowhere"})).unwrap_err();
+    assert!(nowhere.contains("tokenizer is not there"), "{nowhere}");
+    assert_eq!(app.call("decisions", json!({})).unwrap()["using"]["id"], "llm", "a folder without Laya changes nothing");
+    let now = app.call("decisions_set", json!({"laya_folder": folder})).unwrap();
+    assert_eq!((&now["using"]["id"], &now["using"]["about"]), (&json!("laya"), &json!("inside the app")));
+
+    let examples: Vec<Value> = (0..12).flat_map(|i| [("list", format!("show me the new messages from day {i}")), ("remove", format!("delete number {i}"))])
+        .map(|(l, t)| json!({"text": t, "label": l})).collect();
+    let spec: RouterSpec = serde_json::from_value(json!({"instructions": "Which option fits?", "options": {"list": "Shows messages", "remove": "Deletes one"}, "examples": examples})).unwrap();
+    let spec = h.train_router("bot_0000000001", spec).unwrap();
+    assert_eq!((&spec.report["engine"], &spec.report["examples"]), (&json!("laya inside"), &json!(24)));
+    let d = h.route("bot_0000000001", &spec, "show new messages pls");
+    assert_eq!((d.label.as_str(), d.source.as_str()), ("list", "laya"));
+
+    // Without Laya the letters decide, and the bot knows that it should learn again.
+    app.call("decisions_set", json!({"laya_folder": ""})).unwrap();
+    assert!(h.router_is_old("bot_0000000001", &spec));
+    assert_eq!(h.route("bot_0000000001", &spec, "show new messages pls").source, "letters");
+    assert!(net.urls().is_empty(), "nothing was asked over the network");
 }
 
 // ---------- models ----------

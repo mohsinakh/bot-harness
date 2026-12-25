@@ -12,6 +12,7 @@ pub mod catalogue;
 pub mod check;
 pub mod connections;
 pub mod connectors;
+pub mod copies;
 pub mod decide;
 pub mod doctor;
 pub mod engine;
