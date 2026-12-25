@@ -1,5 +1,5 @@
 # A push to the branch tests the app on Linux, builds the Linux packages and starts them once.
-# A tag like v0.1.1 does the same on Windows too and puts all files into a draft release. The Mac app is added from a Mac.
+# A tag like v0.2.0 does the same on Windows too and puts all files into a draft release. The Mac app is added from a Mac.
 name: Desktop app
 on:
   push:

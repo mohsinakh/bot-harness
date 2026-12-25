@@ -11,6 +11,7 @@ use crate::app::Harness;
 use crate::args;
 use crate::builder::SECRET_PLACEHOLDER;
 use crate::catalogue::{CUSTOM, CUSTOM_KEY, LMSTUDIO, OLLAMA};
+use crate::certainty::Certainty;
 use crate::connections::Verdict;
 use crate::decide::{Decider, JEV_KEY, LAYA_KEY, LAYA_URL};
 use crate::engine::{short_name, Trigger};
@@ -165,7 +166,7 @@ impl App {
         let using = match h.decider() {
             Some(Decider::Jev { model, .. }) => json!({"id": "jev", "name": "Jev", "about": model}),
             Some(Decider::Laya { url, .. }) => json!({"id": "laya", "name": "Laya", "about": url}),
-            Some(Decider::Own { .. }) => json!({"id": "laya", "name": "Laya", "about": "inside the app"}),
+            Some(Decider::Own { folder }) => json!({"id": "laya", "name": "Laya", "about": "inside the app", "tuned": Certainty::read(&folder).is_some()}),
             None => json!({"id": "llm", "name": "LLM", "about": "Clear messages are decided by the built-in classifier, the rest by the LLM."}),
         };
         json!({"trouble": *h.decider_trouble.lock().unwrap(), "kind": e.kind, "laya_folder": e.laya_folder, "laya_url": e.laya_url, "jev_model": e.jev_model, "using": using, "jev_key": h.key_row(JEV_KEY), "laya_key": h.key_row(LAYA_KEY), "usual_laya_url": LAYA_URL})

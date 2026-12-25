@@ -6,6 +6,10 @@ import { secretField, aboutKey } from "./secret.js";
 import { modelButton } from "./models.js";
 
 const STATE = { works: "works", fails: "does not work", untested: "not tested", not_set: "not set", sign_in: "wants you to sign in", signing_in: "waiting for the browser", "": "not tried" };
+const LAYA_PAGE = "https://huggingface.co/mohsinakh/laya-multilingual-routing";
+const WINDOWS = /Win/.test(navigator.platform);
+// Every file that the app reads, and the readme with the licence. curl is part of all three systems.
+const LAYA_COMMAND = `${WINDOWS ? "curl.exe" : "curl"} -fL --create-dirs -o "laya-multilingual-routing/#1" "${LAYA_PAGE}/resolve/main/{README.md,decide.json,encoder/config.json,tokenizer/tokenizer.json,model.safetensors}"`;
 let page = null;
 let data = null;
 const openRows = new Set();
@@ -90,11 +94,18 @@ export function deciderChooser(changed) {
       d.jev_key.set ? h("div", { class: "acts" }, h("span", { class: `state ${d.jev_key.status}` }, d.jev_key.said || STATE[d.jev_key.status])) : null],
     laya: () => {
       const use = (input, what) => busyButton("Use", async () => { try { await call("decisions_set", { [what]: input.value, kind: d.jev_key.set ? "laya" : "auto" }); await fresh(); } catch (e) { tell(e.message); } }, { class: "btn" });
-      const folder = h("input", { class: "field", value: d.laya_folder, placeholder: "The folder with model.safetensors", "aria-label": "Folder with Laya", spellcheck: false });
+      const folder = h("input", { class: "field", value: d.laya_folder, placeholder: "The folder laya-multilingual-routing", "aria-label": "Folder with Laya", spellcheck: false });
+      const command = h("pre", { class: "code" }, h("code", {}, LAYA_COMMAND));
       const url = h("input", { class: "field", value: d.laya_url || d.usual_laya_url, "aria-label": "Address of a Laya server", spellcheck: false });
-      return [h("div", {}, "Laya is the open model. It runs inside this app, and nothing leaves this computer. Choose the folder that you downloaded it to (laya-multilingual)."),
+      return [h("div", {}, "Laya is the open model. It runs inside this app, and nothing leaves this computer. The version that was fine-tuned for this app gets more messages right than the original. Download its folder (about 680 MB), then choose it here."),
+        h("details", {}, h("summary", {}, "How to download it"),
+          h("div", {}, `Run this in ${WINDOWS ? "PowerShell" : "a terminal"}. It makes the folder laya-multilingual-routing in the place where you run it.`),
+          command,
+          h("div", { class: "acts" }, button("Copy", async () => {
+            try { await navigator.clipboard.writeText(LAYA_COMMAND); tell("Copied.", true); } catch { getSelection().selectAllChildren(command); tell("It is marked now. Copy it with the keyboard.", true); }
+          }, { class: "btn" }), link("The model on Hugging Face", LAYA_PAGE))),
         h("div", { class: "secret" }, folder, desktop ? button("Choose…", async () => { const p = await pickFolder(); if (p) folder.value = p; }, { class: "btn" }) : null, use(folder, "laya_folder")),
-        d.laya_folder ? h("div", { class: "acts" }, busyButton("Stop using it", async () => { await call("decisions_set", { laya_folder: "" }); await fresh(); }, { class: "btn quiet" })) : null,
+        d.laya_folder ? h("div", { class: "acts" }, h("span", { class: "note" }, d.using.tuned ? "This is the fine-tuned Laya." : "tuned" in d.using ? "This Laya is not fine-tuned for the app." : ""), busyButton("Stop using it", async () => { await call("decisions_set", { laya_folder: "" }); await fresh(); }, { class: "btn quiet" })) : null,
         h("details", { open: !d.laya_folder && !!d.laya_url }, h("summary", {}, "Or use a Laya server"), h("div", {}, "It gives the app less to go by than Laya inside the app, so more messages go to the LLM."), h("div", { class: "secret" }, url, use(url, "laya_url")))];
     },
     llm: () => [h("div", {}, "Clear messages are decided by a small classifier inside the app, everything else by the LLM. It works without anything else, but it is slower and uses the LLM more often."),

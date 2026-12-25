@@ -22,9 +22,9 @@ A push to the branch `desktop-app` tests the app on Linux at GitHub, builds its 
 ## Make a release
 
 1. Set the version in `Cargo.toml` and commit.
-2. `git tag v0.1.1 && git push origin v0.1.1`. GitHub tests and builds the Windows and Linux files and puts them into a
+2. `git tag v0.2.0 && git push origin v0.2.0`. GitHub tests and builds the Windows and Linux files and puts them into a
    draft release with the text of `RELEASE.md`. This takes about 40 minutes.
-3. On a Mac with Apple silicon: `tools/release_mac.sh v0.1.1`. It builds the Mac app from the same version and adds it to
+3. On a Mac with Apple silicon: `tools/release_mac.sh v0.2.0`. It builds the Mac app from the same version and adds it to
    the draft.
 4. Look at the draft under Releases, and publish it. The links in the main readme point to the newest published release.
 
@@ -59,7 +59,7 @@ What no longer fits in the history is summed up once; the chat on disk stays who
 **Decisions.** Jev with a key, else Laya inside the app, else a running Laya server (`laya-serve`), else the app's own small
 classifier for clear messages and the LLM for the rest. An action that changes something always needs the LLM's agreement.
 
-**Laya inside the app** needs the folder `laya-multilingual` (Connections, Laya). The app reads the weights where they are and
+**Laya inside the app** needs a folder with its weights (Connections, Laya). The app reads the weights where they are and
 runs 14 of the 22 layers on the processor. A small classifier per bot learns from what layers 8, 11 and 14 make of the example
 messages, from their letters, and from up to three copies of each example with short forms and slips of the finger. Measured on
 an M1 with 8 GB, Laya loaded on both sides, 183 test messages that no setting was tuned on:
@@ -76,11 +76,12 @@ Repeat it: `cargo run --release --example measure -- final <folder>`, `cargo run
 `tools/bench_python.py`. Tune with the messages in `test` and with the bot `news_dev`, never with `final`.
 `laya/examples/compare.rs` checks the numbers against Laya's Python side.
 
-A folder with fine-tuned weights works the same way. If it also holds a `decide.json`, Laya's own answer has a say: it reads the
-options, each with the two examples closest to the message, and a small formula weighs that against the classifier
-(`core/src/certainty.rs`). That takes about 0.3 seconds per message on an M1 instead of 0.01. Bots learn again
-by themselves when the weights change. `cargo run --release --example decisions -- <folder> <bots.json> <out.jsonl>` writes down
-every decision for a set of bots.
+**The fine-tuned Laya** is a folder of the same form, with a `decide.json` next to the weights. With that file Laya's own answer
+has a say: it reads the options, each with the two examples closest to the message, and a small formula weighs that against the
+classifier (`core/src/certainty.rs`). That takes 0.3 seconds per message on an M1 instead of 0.01, and 1.0 to 1.5 seconds
+instead of 0.05 on GitHub's Windows and Linux computers, which have 2 processor threads. Bots learn again by themselves when the
+weights change. What it gains is in the [main readme](../README.md#against-the-original-laya).
+`cargo run --release --example decisions -- <folder> <bots.json> <out.jsonl>` writes down every decision for a set of bots.
 
 **Scripts** are JavaScript in QuickJS, inside the app. They have no file system, network or programs of their own, only
 `ctx`: the approved websites over https, the approved folders, and the tools and connector actions in the plan. A key is a

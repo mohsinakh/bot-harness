@@ -150,9 +150,15 @@ impl Harness {
     /// Does it answer, and does it take the key? Costs nothing. The answer says what it is in a few words.
     pub fn test_decider(&self, d: &Decider) -> Result<String, String> {
         if let Decider::Own { folder } = d {
+            let laya = self.laya(folder)?;
+            let tuned = Certainty::read(folder).is_some();
             let started = std::time::Instant::now();
-            self.laya(folder)?.read(&["hi"], &LAYERS);
-            return Ok(format!("Laya runs inside the app. It answered in {} ms.", started.elapsed().as_millis().max(1)));
+            laya.read(&["hi"], &LAYERS);
+            if tuned { // then a decision also takes Laya's own answer
+                let options = [("mail", "The user wants to see new mail"), ("other", "Anything else")].map(|(k, v)| (k.to_string(), v.to_string()));
+                laya.answer(&laya.question(certainty::QUESTION, &options, 256), &["hi"]);
+            }
+            return Ok(format!("{} runs inside the app. It answered in {} ms.", if tuned { "The fine-tuned Laya" } else { "Laya" }, started.elapsed().as_millis().max(1)));
         }
         let path = if matches!(d, Decider::Jev { .. }) { "/v1/models" } else { "/health" };
         let answer = self.net.send(&d.request(path, None).seconds(8)).map_err(|e| unreachable(d, e.kind))?;

@@ -82,7 +82,7 @@ fn laya_runs_inside_the_app() {
     assert!(nowhere.contains("tokenizer is not there"), "{nowhere}");
     assert_eq!(app.call("decisions", json!({})).unwrap()["using"]["id"], "llm", "a folder without Laya changes nothing");
     let now = app.call("decisions_set", json!({"laya_folder": folder})).unwrap();
-    assert_eq!((&now["using"]["id"], &now["using"]["about"]), (&json!("laya"), &json!("inside the app")));
+    assert_eq!((&now["using"]["id"], &now["using"]["about"], &now["using"]["tuned"]), (&json!("laya"), &json!("inside the app"), &json!(false)));
 
     let examples: Vec<Value> = (0..12).flat_map(|i| [("list", format!("show me the new messages from day {i}")), ("remove", format!("delete number {i}"))])
         .map(|(l, t)| json!({"text": t, "label": l})).collect();
@@ -108,6 +108,7 @@ fn laya_runs_inside_the_app() {
         let d = h.route("bot_0000000001", &spec, "show new messages pls");
         assert_eq!((d.confidence, d.sure, d.source.as_str()), (certainty, bias > 0.0, "laya"));
     }
+    assert_eq!(app.call("decisions", json!({})).unwrap()["using"]["tuned"], true);
     std::fs::remove_file(tuned.join("decide.json")).unwrap();
     let mut weights = std::fs::read(tuned.join("model.safetensors")).unwrap();
     let at = weights.len() / 2;

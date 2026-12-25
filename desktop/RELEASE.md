@@ -1,3 +1,12 @@
+**New in 0.2.0**
+
+- Laya, the open decision model, now runs inside the app. No Python and no server are needed: choose its folder under
+  Connections, Laya.
+- The [fine-tuned Laya](https://github.com/mohsinakh/bot-harness#the-fine-tuned-laya) works in it. On 1,347 messages by real
+  people it picks the right action for 80.0%. The original Laya gets 75.6% in this version.
+- A new bot learns from a second set of example messages, which helps with either version of Laya. Build an older bot again to
+  give it the same.
+
 Download the file for your computer below. How to install and use it: [README](https://github.com/mohsinakh/bot-harness#install).
 
 | File | For |

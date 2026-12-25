@@ -1,7 +1,7 @@
 #!/bin/sh
-# Builds the Mac app from the commit of a tag and adds it to that tag's draft release: tools/release_mac.sh v0.1.1
+# Builds the Mac app from the commit of a tag and adds it to that tag's draft release: tools/release_mac.sh v0.2.0
 set -e
-tag="${1:?Which tag? For example v0.1.1}"
+tag="${1:?Which tag? For example v0.2.0}"
 cd "$(dirname "$0")/.."
 [ "$(git rev-parse HEAD)" = "$(git rev-parse "$tag^{commit}")" ] && [ -z "$(git status --porcelain .)" ] ||
   { echo "Check out $tag first, without changes of your own."; exit 1; }

@@ -331,7 +331,7 @@ dependencies = [
 
 [[package]]
 name = "bot-harness"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "harness",
@@ -1508,7 +1508,7 @@ dependencies = [
 
 [[package]]
 name = "harness"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -2092,7 +2092,7 @@ dependencies = [
 
 [[package]]
 name = "laya"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "matrixmultiply",
  "memmap2",

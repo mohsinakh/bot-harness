@@ -55,7 +55,7 @@ function setup() {
   };
   const wide = (e) => { e.style.width = "100%"; return e; };
   const drawDecide = () => decide.replaceChildren(h("h2", {}, app.status.decisions.using.id === "llm" ? "" : icon("check"), "Who decides what a message needs"),
-    h("p", {}, "A small decision model does this in milliseconds and for almost nothing. Connect Jev with a key, or Laya if you have downloaded it. With neither, clear messages are decided by a built-in classifier and the LLM takes the rest."),
+    h("p", {}, "A small decision model does this quickly and for almost nothing. Connect Jev with a key, or Laya if you have downloaded it. With neither, clear messages are decided by a built-in classifier and the LLM takes the rest."),
     deciderChooser(drawDecide));
   box.replaceChildren(h("div", { class: "setup" }, h("h1", {}, "Two things before the first bot"), model, decide, h("div", { class: "step acts" }, done, later)));
   drawModel();
