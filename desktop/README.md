@@ -76,6 +76,12 @@ Repeat it: `cargo run --release --example measure -- final <folder>`, `cargo run
 `tools/bench_python.py`. Tune with the messages in `test` and with the bot `news_dev`, never with `final`.
 `laya/examples/compare.rs` checks the numbers against Laya's Python side.
 
+A folder with fine-tuned weights works the same way. If it also holds a `decide.json`, Laya's own answer has a say: it reads the
+options, each with the two examples closest to the message, and a small formula weighs that against the classifier
+(`core/src/certainty.rs`). That takes about 0.3 seconds per message on an M1 instead of 0.01. Bots learn again
+by themselves when the weights change. `cargo run --release --example decisions -- <folder> <bots.json> <out.jsonl>` writes down
+every decision for a set of bots.
+
 **Scripts** are JavaScript in QuickJS, inside the app. They have no file system, network or programs of their own, only
 `ctx`: the approved websites over https, the approved folders, and the tools and connector actions in the plan. A key is a
 placeholder to them, filled in on the way out and only for the key's own websites.

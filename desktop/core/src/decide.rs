@@ -7,6 +7,7 @@ use std::sync::Arc;
 use serde_json::{json, Value};
 
 use crate::app::Harness;
+use crate::certainty::{self, Certainty};
 use crate::models::RouterSpec;
 use crate::net::{Request, Response, Trouble};
 use crate::router::Reading;
@@ -39,7 +40,7 @@ impl Decider {
         match self {
             Decider::Jev { model, .. } => format!("jev {model}"),
             Decider::Laya { .. } => "laya".into(),
-            Decider::Own { .. } => "laya inside".into(),
+            Decider::Own { folder } => format!("laya inside {}", weights_mark(folder)),
         }
     }
     pub fn name(&self) -> &'static str {
@@ -61,6 +62,27 @@ impl Decider {
         let request = body.map_or_else(|| Request::get(&url), |b| Request::post(&url, b));
         key.map_or(request.clone(), |k| request.header("authorization", &format!("Bearer {k}")))
     }
+}
+
+/// Tells one set of weights from another: a fine-tuned Laya has the same names and the same size as the original, and a bot
+/// that learned from one must not decide with the other. Reads 16 small pieces of the file, which takes no time.
+fn weights_mark(folder: &Path) -> String {
+    const PIECES: u64 = 16;
+    let read = || -> std::io::Result<u32> {
+        use std::io::{Read, Seek, SeekFrom};
+        let mut file = std::fs::File::open(folder.join("model.safetensors"))?;
+        let size = file.metadata()?.len();
+        let mut hash = crc32fast::Hasher::new();
+        hash.update(&size.to_le_bytes());
+        for i in 0..PIECES {
+            file.seek(SeekFrom::Start(size / PIECES * i))?;
+            let mut piece = Vec::with_capacity(4096);
+            (&mut file).take(4096).read_to_end(&mut piece)?;
+            hash.update(&piece);
+        }
+        Ok(hash.finalize())
+    };
+    read().map_or_else(|_| "?".into(), |h| format!("{h:08x}"))
 }
 
 impl Harness {
@@ -109,6 +131,20 @@ impl Harness {
         let out = laya.read(texts, &LAYERS).into_iter().map(Reading::Layers).collect();
         self.home.log("decide.call", json!({"engine": d.id(), "states": texts.len(), "ms": started.elapsed().as_millis() as u64}));
         Ok(out)
+    }
+
+    /// Laya's own answer to a message, one probability per option, and the formula that weighs it. None: these weights come
+    /// without the formula.
+    pub fn own_answer(&self, d: &Decider, spec: &RouterSpec, text: &str) -> Option<(Certainty, Vec<f64>)> {
+        let Decider::Own { folder } = d else { return None };
+        let formula = Certainty::read(folder)?;
+        let laya = self.laya(folder).ok()?;
+        let options: Vec<(String, String)> = spec.options.iter().map(|(name, about)| {
+            let known = spec.examples.iter().filter(|e| e.label == *name).map(|e| e.text.as_str());
+            (name.clone(), certainty::with_examples(about.as_str().unwrap_or_default(), &certainty::closest(text, known, formula.shown)))
+        }).collect();
+        let answer = laya.answer(&laya.question(certainty::QUESTION, &options, if formula.shown > 0 { 384 } else { 256 }), &[text])?.pop()?;
+        Some((formula, answer.into_iter().map(f64::from).collect()))
     }
 
     /// Does it answer, and does it take the key? Costs nothing. The answer says what it is in a few words.

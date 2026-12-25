@@ -88,9 +88,34 @@ fn laya_runs_inside_the_app() {
         .map(|(l, t)| json!({"text": t, "label": l})).collect();
     let spec: RouterSpec = serde_json::from_value(json!({"instructions": "Which option fits?", "options": {"list": "Shows messages", "remove": "Deletes one"}, "examples": examples})).unwrap();
     let spec = h.train_router("bot_0000000001", spec).unwrap();
-    assert_eq!((&spec.report["engine"], &spec.report["examples"]), (&json!("laya inside"), &json!(24)));
+    assert!(spec.report["engine"].as_str().unwrap().starts_with("laya inside "));
+    assert_eq!(spec.report["examples"], json!(24));
     let d = h.route("bot_0000000001", &spec, "show new messages pls");
     assert_eq!((d.label.as_str(), d.source.as_str()), ("list", "laya"));
+
+    // Other weights of the same size, such as a fine-tuned Laya: the bot has to learn again before it uses them.
+    let tuned = h.home.data().join("tuned");
+    for file in ["encoder/config.json", "tokenizer/tokenizer.json", "model.safetensors"] {
+        std::fs::create_dir_all(tuned.join(file).parent().unwrap()).unwrap();
+        std::fs::copy(format!("{folder}/{file}"), tuned.join(file)).unwrap();
+    }
+    app.call("decisions_set", json!({"laya_folder": tuned})).unwrap();
+    assert!(!h.router_is_old("bot_0000000001", &spec), "a copy of the same weights changes nothing");
+    // With the formula that belongs to the weights, Laya's own answer has a say in how sure the app is.
+    for (bias, certainty) in [(5.0, 0.9933), (-5.0, 0.0067)] {
+        let formula = json!({"own": 0.5, "mean": [0, 0, 0, 0, 0, 0, 0], "spread": [1, 1, 1, 1, 1, 1, 1], "weights": [0, 0, 0, 0, 0, 0, 0], "bias": bias, "limit": 0.9});
+        std::fs::write(tuned.join("decide.json"), formula.to_string()).unwrap();
+        let d = h.route("bot_0000000001", &spec, "show new messages pls");
+        assert_eq!((d.confidence, d.sure, d.source.as_str()), (certainty, bias > 0.0, "laya"));
+    }
+    std::fs::remove_file(tuned.join("decide.json")).unwrap();
+    let mut weights = std::fs::read(tuned.join("model.safetensors")).unwrap();
+    let at = weights.len() / 2;
+    weights[at..at + 64].iter_mut().for_each(|b| *b ^= 1);
+    std::fs::remove_file(tuned.join("model.safetensors")).unwrap(); // it is mapped, so it is replaced and not changed
+    std::fs::write(tuned.join("model.safetensors"), weights).unwrap();
+    assert!(h.router_is_old("bot_0000000001", &spec));
+    assert_eq!(h.route("bot_0000000001", &spec, "show new messages pls").source, "letters");
 
     // Without Laya the letters decide, and the bot knows that it should learn again.
     app.call("decisions_set", json!({"laya_folder": ""})).unwrap();

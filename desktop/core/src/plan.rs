@@ -235,6 +235,15 @@ impl Shape for Lessons {
 }
 
 impl Lessons {
+    /// The second round holds only examples.
+    pub fn more_schema() -> Value {
+        let mut schema = Lessons::schema();
+        schema["required"] = json!(["examples"]);
+        if let Some(p) = schema["properties"].as_object_mut() {
+            p.retain(|k, _| k == "examples");
+        }
+        schema
+    }
     pub fn read(mut v: Value) -> Lessons {
         for rows in v["examples"].as_object_mut().into_iter().flat_map(|m| m.values_mut()) {
             if let Some(groups) = rows.as_object() {
