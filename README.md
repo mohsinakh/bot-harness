@@ -3,6 +3,8 @@
 You describe a bot. An LLM builds it once: it plans the bot, writes its scripts and tests them. After that, Laya (a small
 model on this Mac) decides what each message needs, fixed scripts do the work, and the LLM is called only to write text.
 
+There is also a desktop app for Mac and Windows, written again in Rust: see [desktop/README.md](desktop/README.md).
+
 ## Start
 
 ```bash
