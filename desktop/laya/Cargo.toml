@@ -1,0 +1,14 @@
+[package]
+name = "laya"
+description = "Reads messages with Laya's encoder, without Python: what its inner layers make of a text."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+memmap2 = "0.9"
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+matrixmultiply = "0.3"

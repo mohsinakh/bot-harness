@@ -1,7 +1,8 @@
-//! Decides which action a message needs. Three voices, in this order:
+//! Decides which action a message needs. Two voices, in this order:
 //!
-//! 1. A classifier that was trained on the bot's example messages. It reads the letters of the message, and the scores of
-//!    Jev or Laya when one of them is set up. It acts alone only when it was right often enough on held-out examples.
+//! 1. A classifier that was trained on the bot's example messages. It reads the letters of the message, and what Laya's
+//!    inner layers make of it, or the scores of Jev or of a Laya server. It acts alone only when it was right often
+//!    enough on held-out examples.
 //! 2. The LLM, for everything else (engine.rs).
 
 use std::sync::Arc;
@@ -13,33 +14,57 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
 use crate::app::Harness;
-use crate::letters;
+use crate::copies;
+use crate::decide::{Decider, LAYERS};
+use crate::letters::{self, Likeness};
 use crate::models::{RouteDecision, RouterSpec, LLM_ANSWER};
 
 /// Raise it when the features or the classifier change: old files are then refused.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 /// An option with fewer examples is never chosen without the LLM.
 const MIN_EXAMPLES: usize = 8;
+/// How much a copy of an example counts. The example itself counts 1.
+const COPY: f64 = 0.3;
 
 /// How much the scores of Jev or Laya may count next to the letters. Which one is best depends on the engine and on the
 /// bot, so the training tries them on examples it held out.
 const SHARES: &[f64] = &[0.05, 0.15, 0.4, 0.75];
 
-/// What one classifier learned. `scored`: it also reads the scores of Jev or Laya.
+/// What a classifier reads next to the letters.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Reads {
+    Letters,
+    /// The probability of each option, from Jev or a Laya server.
+    Scores,
+    /// What Laya's inner layers made of the message.
+    Layers,
+}
+
+/// What an engine said about one text.
+#[derive(Clone, Debug)]
+pub enum Reading {
+    Scores(Vec<f64>),
+    Layers(Vec<f32>),
+}
+
+/// What one classifier learned.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct Head {
-    scored: bool,
-    /// One of SHARES.
+    reads: Reads,
+    /// How much of a row is not letters.
     share: f64,
-    /// (letters.DIM + options when scored) rows of one number per option.
+    /// One row of numbers per feature: the letters, then what else it reads. One number per option in each.
     #[serde(with = "packed")]
     weights: Vec<f32>,
     bias: Vec<f64>,
     scale: f64,
     /// None: it never acts alone.
     threshold: Option<f64>,
-    mean: Vec<f64>,
-    spread: Vec<f64>,
+    #[serde(with = "packed")]
+    mean: Vec<f32>,
+    #[serde(with = "packed")]
+    spread: Vec<f32>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -49,7 +74,7 @@ pub struct Trained {
     engine: String,
     labels: Vec<String>,
     weak: Vec<String>,
-    /// Letters only, and with scores when an engine was there.
+    /// Letters only, and with more when an engine was there.
     heads: Vec<Head>,
 }
 
@@ -66,40 +91,63 @@ mod packed {
     }
 }
 
-type Sparse = Vec<(usize, f64)>;
+/// The features of one text, with length 1.
+struct Row {
+    letters: Vec<(usize, f64)>,
+    other: Vec<f32>,
+}
 
 /// Probabilities as scores that a linear classifier can use: "twice as likely" is the same step everywhere.
-fn logs(p: &[f64]) -> Vec<f64> {
+fn logs(p: &[f64]) -> Vec<f32> {
     let l: Vec<f64> = p.iter().map(|p| (p + 1e-4).ln()).collect();
     let mean = l.iter().sum::<f64>() / l.len().max(1) as f64;
-    l.iter().map(|v| v - mean).collect()
+    l.iter().map(|v| (v - mean) as f32).collect()
 }
 
-/// One row per text, with length 1.
-fn features(text: &str, scores: Option<&[f64]>, share: f64, mean: &[f64], spread: &[f64]) -> Sparse {
-    let mut row = letters::of(text);
-    if let Some(p) = scores {
-        let s: Vec<f64> = logs(p).iter().zip(mean).zip(spread).map(|((v, m), s)| (v - m) / s).collect();
-        let length = s.iter().map(|v| v * v).sum::<f64>().sqrt() + 1e-9;
-        row.iter_mut().for_each(|(_, v)| *v *= (1.0 - share).sqrt());
-        row.extend(s.iter().enumerate().map(|(i, v)| (letters::DIM + i, v / length * share.sqrt())));
+impl Reading {
+    fn numbers(&self) -> std::borrow::Cow<'_, [f32]> {
+        match self {
+            Reading::Scores(p) => logs(p).into(),
+            Reading::Layers(l) => l.into(),
+        }
     }
-    row
+    fn kind(&self) -> Reads {
+        if matches!(self, Reading::Scores(_)) { Reads::Scores } else { Reads::Layers }
+    }
 }
 
-fn likeness(a: &Sparse, b: &Sparse) -> f64 {
+/// `other`: numbers in one or more parts of the same size. Each part is brought to one size and weighs the same.
+fn features(text: &str, other: Option<(&[f32], usize)>, share: f64, mean: &[f32], spread: &[f32]) -> Row {
+    let mut letters = letters::of(text);
+    let Some((numbers, parts)) = other else { return Row { letters, other: Vec::new() } };
+    letters.iter_mut().for_each(|(_, v)| *v *= (1.0 - share).sqrt());
+    let mut other: Vec<f32> = numbers.iter().zip(mean).zip(spread).map(|((v, m), s)| (v - m) / s).collect();
+    for part in other.chunks_mut(numbers.len() / parts) {
+        let length = part.iter().map(|v| v * v).sum::<f32>().sqrt() + 1e-9;
+        let size = (share / parts as f64).sqrt() as f32 / length;
+        part.iter_mut().for_each(|v| *v *= size);
+    }
+    Row { letters, other }
+}
+
+fn likeness(a: &Row, b: &Row) -> f64 {
+    let (x, y) = (&a.letters, &b.letters);
     let (mut i, mut j, mut sum) = (0, 0, 0.0);
-    while i < a.len() && j < b.len() {
-        match a[i].0.cmp(&b[j].0) {
+    while i < x.len() && j < y.len() {
+        match x[i].0.cmp(&y[j].0) {
             std::cmp::Ordering::Less => i += 1,
             std::cmp::Ordering::Greater => j += 1,
             std::cmp::Ordering::Equal => {
-                sum += a[i].1 * b[j].1;
+                sum += x[i].1 * y[j].1;
                 (i, j) = (i + 1, j + 1);
             }
         }
     }
-    sum
+    let mut sums = [0.0f32; 16];
+    for (x, y) in a.other.chunks(16).zip(b.other.chunks(16)) {
+        x.iter().zip(y).zip(&mut sums).for_each(|((x, y), s)| *s += x * y);
+    }
+    sum + f64::from(sums.iter().sum::<f32>())
 }
 
 fn best(p: &[f64]) -> usize {
@@ -114,39 +162,73 @@ pub struct Outcome {
     pub alone_right: Option<f64>,
 }
 
+/// What a classifier learns from: the examples, then the copies of them.
+struct Lesson<'a> {
+    texts: Vec<&'a str>,
+    y: Vec<usize>,
+    /// Which example each text is a copy of. An example is a copy of itself.
+    of: Vec<usize>,
+    options: usize,
+    /// Options with too few examples.
+    weak: &'a [usize],
+}
+
 impl Head {
-    fn probabilities(&self, text: &str, scores: Option<&[f64]>) -> Vec<f64> {
+    fn parts(reads: Reads) -> usize {
+        if reads == Reads::Layers { LAYERS.len() } else { 1 }
+    }
+
+    fn probabilities(&self, text: &str, reading: Option<&Reading>) -> Vec<f64> {
         let k = self.bias.len();
         let mut out = self.bias.clone();
-        for (i, v) in features(text, scores, self.share, &self.mean, &self.spread) {
-            for (c, o) in out.iter_mut().enumerate() {
-                *o += v * f64::from(self.weights.get(i * k + c).copied().unwrap_or(0.0));
+        let mut add = |i: usize, v: f64| {
+            if let Some(w) = self.weights.get(i * k..(i + 1) * k) {
+                out.iter_mut().zip(w).for_each(|(o, w)| *o += v * f64::from(*w));
             }
-        }
+        };
+        let numbers = reading.map(Reading::numbers);
+        let row = features(text, numbers.as_deref().map(|n| (n, Self::parts(self.reads))), self.share, &self.mean, &self.spread);
+        row.letters.iter().for_each(|(i, v)| add(*i, *v));
+        row.other.iter().enumerate().for_each(|(i, v)| add(letters::DIM + i, f64::from(*v)));
         letters::softmax(&out, self.scale)
     }
 
-    fn fit(texts: &[&str], y: &[usize], k: usize, weak: &[usize], scores: Option<&[Vec<f64>]>) -> (Head, Outcome) {
-        let n = texts.len() as f64;
-        let rows: Vec<Vec<f64>> = scores.into_iter().flatten().map(|p| logs(p)).collect();
-        let over = |f: &dyn Fn(usize) -> f64| -> Vec<f64> { (0..if rows.is_empty() { 0 } else { k }).map(f).collect() };
-        let mean = over(&|c| rows.iter().map(|r| r[c]).sum::<f64>() / n);
-        let spread = over(&|c| (rows.iter().map(|r| (r[c] - mean[c]).powi(2)).sum::<f64>() / n).sqrt() + 1e-6);
-        let tries = SHARES.iter().take(if scores.is_some() { SHARES.len() } else { 1 }).map(|share| {
-            let x: Vec<Sparse> = texts.iter().enumerate().map(|(i, t)| features(t, scores.map(|s| s[i].as_slice()), *share, &mean, &spread)).collect();
-            let gram: Vec<Vec<f64>> = x.iter().map(|a| x.iter().map(|b| likeness(a, b)).collect()).collect();
-            let held_out = letters::cross_validate(&gram, y, k);
-            let scale = letters::fit_scale(&held_out);
-            (letters::surprise(&held_out, scale), *share, x, gram, held_out, scale)
+    fn fit(lesson: &Lesson, readings: Option<&[Reading]>) -> (Head, Outcome) {
+        let (k, y) = (lesson.options, &lesson.y);
+        let reads = readings.and_then(|r| r.first()).map_or(Reads::Letters, Reading::kind);
+        let numbers: Vec<_> = readings.into_iter().flatten().map(Reading::numbers).collect();
+        let size = numbers.first().map_or(0, |n| n.len());
+        // The usual values come from the examples alone; the copies repeat them.
+        let own: Vec<&[f32]> = numbers.iter().zip(&lesson.of).enumerate().filter(|(i, (_, of))| i == *of).map(|(_, (n, _))| &**n).collect();
+        let n = own.len().max(1) as f32;
+        let mean: Vec<f32> = (0..size).map(|c| own.iter().map(|r| r[c]).sum::<f32>() / n).collect();
+        let spread: Vec<f32> = (0..size).map(|c| (own.iter().map(|r| (r[c] - mean[c]).powi(2)).sum::<f32>() / n).sqrt() + 1e-6).collect();
+        let weight: Vec<f64> = lesson.of.iter().enumerate().map(|(i, of)| if i == *of { 1.0 } else { COPY }).collect();
+        // Every layer weighs as much as the letters. For scores the best share is tried out.
+        let layers = LAYERS.len() as f64;
+        let shares: &[f64] = match reads {
+            Reads::Letters => &[0.0],
+            Reads::Scores => SHARES,
+            Reads::Layers => &[layers / (layers + 1.0)],
+        };
+        let tries = shares.iter().map(|share| {
+            let rows: Vec<Row> = lesson.texts.iter().enumerate()
+                .map(|(i, t)| features(t, numbers.get(i).map(|n| (&**n, Self::parts(reads))), *share, &mean, &spread)).collect();
+            let gram = Likeness::new(rows.len(), |i, j| likeness(&rows[i], &rows[j]));
+            let held_out = letters::cross_validate(&gram, y, k, &weight, &lesson.of);
+            let judged: Vec<(usize, Vec<f64>)> = held_out.iter().map(|(i, s)| (y[*i], s.clone())).collect();
+            let scale = letters::fit_scale(&judged);
+            (letters::surprise(&judged, scale), *share, rows, gram, held_out, scale)
         });
-        let (_, share, x, gram, held_out, scale) = tries.min_by(|a, b| a.0.total_cmp(&b.0)).expect("there is a first share");
-        let judged: Vec<(usize, f64, bool)> = held_out.iter().map(|(y, s)| {
+        let (_, share, rows, gram, held_out, scale) = tries.min_by(|a, b| a.0.total_cmp(&b.0)).expect("there is a first share");
+        let judged: Vec<(usize, f64, bool)> = held_out.iter().filter(|(i, _)| lesson.of[*i] == *i).map(|(i, s)| {
             let p = letters::softmax(s, scale);
             let b = best(&p);
-            (b, p[b], b == *y)
+            (b, p[b], b == y[*i])
         }).collect();
-        let threshold = letters::threshold(judged.iter().filter(|(b, ..)| !weak.contains(b)).map(|(_, c, ok)| (*c, *ok)).collect());
-        let alone: Vec<bool> = judged.iter().filter(|(b, c, _)| !weak.contains(b) && threshold.is_some_and(|t| *c >= t)).map(|j| j.2).collect();
+        let floor = if reads == Reads::Layers { 0.9 } else { 0.95 };
+        let threshold = letters::threshold(judged.iter().filter(|(b, ..)| !lesson.weak.contains(b)).map(|(_, c, ok)| (*c, *ok)).collect(), floor);
+        let alone: Vec<bool> = judged.iter().filter(|(b, c, _)| !lesson.weak.contains(b) && threshold.is_some_and(|t| *c >= t)).map(|j| j.2).collect();
         let rate = |flags: &[bool]| (flags.iter().filter(|f| **f).count() as f64 / flags.len().max(1) as f64 * 1e3).round() / 1e3;
         let outcome = Outcome {
             accuracy: rate(&judged.iter().map(|j| j.2).collect::<Vec<_>>()),
@@ -154,14 +236,15 @@ impl Head {
             alone_right: (!alone.is_empty()).then(|| rate(&alone)),
         };
 
-        let solution = letters::solve(&gram, y, k);
-        let mut weights = vec![0.0f64; (letters::DIM + if rows.is_empty() { 0 } else { k }) * k];
-        for (row, a) in x.iter().zip(&solution.alpha) {
-            for (i, v) in row {
-                a.iter().enumerate().for_each(|(c, a)| weights[i * k + c] += v * a);
+        let solution = letters::solve(&gram, y, k, &weight);
+        let mut weights = vec![0.0f64; (letters::DIM + size) * k];
+        for (c, alpha) in solution.alpha.iter().enumerate() {
+            for (row, a) in rows.iter().zip(alpha) {
+                row.letters.iter().for_each(|(i, v)| weights[i * k + c] += v * a);
+                row.other.iter().enumerate().for_each(|(i, v)| weights[(letters::DIM + i) * k + c] += f64::from(*v) * a);
             }
         }
-        (Head { scored: scores.is_some(), share, weights: weights.iter().map(|w| *w as f32).collect(), bias: solution.bias, scale, threshold, mean, spread }, outcome)
+        (Head { reads, share, weights: weights.iter().map(|w| *w as f32).collect(), bias: solution.bias, scale, threshold, mean, spread }, outcome)
     }
 }
 
@@ -179,18 +262,31 @@ fn unique(spec: &RouterSpec) -> Vec<(&str, usize)> {
         .filter(|(t, _)| !t.is_empty() && seen.insert(crate::text::squeeze(&t.to_lowercase()))).collect()
 }
 
-/// Learns from the examples. `scores`: what the engine said about each of them, in the order of `unique`.
-fn learn(spec: &RouterSpec, engine: &str, scores: Option<&[Vec<f64>]>) -> Option<(Trained, Vec<Outcome>)> {
+/// The texts that an engine reads before a bot learns: the examples, and for Laya inside the app also the copies.
+/// With each comes the example it is a copy of. A copy that Jev reads would cost money.
+fn texts_to_read(spec: &RouterSpec, with_copies: bool) -> Vec<(String, usize)> {
+    let own: Vec<(String, usize)> = unique(spec).iter().enumerate().map(|(i, (t, _))| (t.to_string(), i)).collect();
+    let more: Vec<(String, usize)> = own.iter().filter(|_| with_copies).flat_map(|(t, i)| copies::of(t).into_iter().map(|c| (c, *i))).collect();
+    [own, more].concat()
+}
+
+/// Learns from the examples. `readings`: what the engine said about each of `texts_to_read`.
+fn learn(spec: &RouterSpec, engine: &str, readings: Option<&[Reading]>) -> Option<(Trained, Vec<Outcome>)> {
     let (examples, labels) = (unique(spec), spec.labels());
-    let (texts, y): (Vec<&str>, Vec<usize>) = examples.into_iter().unzip();
-    let count = |c: usize| y.iter().filter(|v| **v == c).count();
+    let count = |c: usize| examples.iter().filter(|(_, y)| *y == c).count();
     if (0..labels.len()).filter(|c| count(*c) > 0).count() < 2 {
         return None;
     }
     let weak: Vec<usize> = (0..labels.len()).filter(|c| count(*c) < MIN_EXAMPLES).collect();
-    let mut fits = vec![Head::fit(&texts, &y, labels.len(), &weak, None)];
-    if scores.is_some() {
-        fits.push(Head::fit(&texts, &y, labels.len(), &weak, scores));
+    let fit = |readings: Option<&[Reading]>| {
+        let all = texts_to_read(spec, !matches!(readings, Some([Reading::Scores(_), ..])));
+        let lesson = Lesson { texts: all.iter().map(|(t, _)| t.as_str()).collect(), y: all.iter().map(|(_, i)| examples[*i].1).collect(),
+            of: all.iter().map(|(_, i)| *i).collect(), options: labels.len(), weak: &weak };
+        Head::fit(&lesson, readings)
+    };
+    let mut fits = vec![fit(None)];
+    if readings.is_some() {
+        fits.push(fit(readings));
     }
     let (heads, outcomes) = fits.into_iter().unzip();
     let weak = weak.iter().map(|c| labels[*c].clone()).collect();
@@ -199,16 +295,16 @@ fn learn(spec: &RouterSpec, engine: &str, scores: Option<&[Vec<f64>]>) -> Option
 
 impl Trained {
     /// The decision from the best classifier there is data for.
-    fn decide(&self, text: &str, scores: Option<&[f64]>) -> RouteDecision {
-        let head = self.heads.iter().rev().find(|h| !h.scored || scores.is_some()).expect("letters are always there");
-        let p = head.probabilities(text, scores.filter(|_| head.scored));
+    fn decide(&self, text: &str, reading: Option<&Reading>) -> RouteDecision {
+        let head = self.heads.iter().rev().find(|h| h.reads == Reads::Letters || reading.is_some_and(|r| r.kind() == h.reads)).expect("letters are always there");
+        let p = head.probabilities(text, reading.filter(|_| head.reads != Reads::Letters));
         let b = best(&p);
         let sure = head.threshold.is_some_and(|t| p[b] >= t) && !self.weak.contains(&self.labels[b]);
         RouteDecision {
             label: self.labels[b].clone(),
             confidence: (p[b] * 1e4).round() / 1e4,
             sure,
-            source: if head.scored { self.engine.split(' ').next().unwrap_or("").into() } else { "letters".into() },
+            source: if head.reads == Reads::Letters { "letters".into() } else { self.engine.split(' ').next().unwrap_or("").into() },
             probabilities: self.labels.iter().zip(&p).map(|(l, v)| (l.clone(), json!((v * 1e4).round() / 1e4))).collect(),
             ms: 0.0,
         }
@@ -219,15 +315,15 @@ impl Harness {
     /// Trains the bot's decision and fills in the report. Without Jev or Laya it still learns from the letters.
     pub fn train_router(&self, bot_id: &str, mut spec: RouterSpec) -> Result<RouterSpec, String> {
         let started = Instant::now();
-        let texts: Vec<String> = unique(&spec).iter().map(|(t, _)| t.to_string()).collect();
         let decider = self.decider();
+        let texts: Vec<String> = texts_to_read(&spec, decider.as_ref().is_some_and(Decider::reads_layers)).into_iter().map(|(t, _)| t).collect();
         let mut warnings: Vec<String> = Vec::new();
-        let scores = decider.as_ref().and_then(|d| self.option_scores(d, &spec, &texts).map_err(|e| {
+        let readings = decider.as_ref().and_then(|d| self.readings(d, &spec, &texts).map_err(|e| {
             warnings.push(format!("{e} Until it answers, the bot decides without {}, and the LLM decides whenever that is not clear.", d.name()));
         }).ok());
-        let engine = decider.as_ref().filter(|_| scores.is_some()).map(|d| d.id()).unwrap_or_default();
-        let learned = learn(&spec, &engine, scores.as_deref());
-        let mut report = json!({"engine": engine, "examples": texts.len()});
+        let engine = decider.as_ref().filter(|_| readings.is_some()).map(|d| d.id()).unwrap_or_default();
+        let learned = learn(&spec, &engine, readings.as_deref());
+        let mut report = json!({"engine": engine, "examples": unique(&spec).len()});
         let path = self.home.bot_dir(bot_id)?.join("router.json");
         match &learned {
             Some((trained, outcomes)) => {
@@ -279,8 +375,8 @@ impl Harness {
         let mut decision = match &trained {
             Some(t) if !text.trim().is_empty() => {
                 let scores = self.decider().filter(|d| d.id() == t.engine)
-                    .and_then(|d| self.option_scores(&d, spec, &[text.trim().to_string()]).ok()).and_then(|s| s.into_iter().next());
-                t.decide(text, scores.as_deref())
+                    .and_then(|d| self.readings(&d, spec, &[text.trim().to_string()]).ok()).and_then(|s| s.into_iter().next());
+                t.decide(text, scores.as_ref())
             }
             _ => RouteDecision { label: LLM_ANSWER.into(), confidence: 0.0, sure: false, source: "none".into(), probabilities: Map::new(), ms: 0.0 },
         };
@@ -291,12 +387,12 @@ impl Harness {
 }
 
 /// For examples/measure.rs: learns, then decides for each text.
-pub fn measure(spec: &RouterSpec, engine: &str, scores: Option<&[Vec<f64>]>, texts: &[(String, Option<Vec<f64>>)]) -> Vec<RouteDecision> {
-    let (trained, _) = learn(spec, engine, scores).expect("enough examples");
-    texts.iter().map(|(t, s)| trained.decide(t, s.as_deref())).collect()
+pub fn measure(spec: &RouterSpec, engine: &str, readings: Option<&[Reading]>, texts: &[(String, Option<Reading>)]) -> Vec<RouteDecision> {
+    let (trained, _) = learn(spec, engine, readings).expect("enough examples");
+    texts.iter().map(|(t, s)| trained.decide(t, s.as_ref())).collect()
 }
 
-/// The texts that `scores` must cover, in order.
-pub fn examples(spec: &RouterSpec) -> Vec<String> {
-    unique(spec).iter().map(|(t, _)| t.to_string()).collect()
+/// The texts that `readings` must cover, in order.
+pub fn examples(spec: &RouterSpec, with_copies: bool) -> Vec<String> {
+    texts_to_read(spec, with_copies).into_iter().map(|(t, _)| t).collect()
 }

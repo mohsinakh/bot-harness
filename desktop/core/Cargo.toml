@@ -6,6 +6,7 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+laya = { path = "../laya" }
 serde.workspace = true
 serde_json.workspace = true
 regex = "1"

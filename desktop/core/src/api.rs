@@ -165,9 +165,10 @@ impl App {
         let using = match h.decider() {
             Some(Decider::Jev { model, .. }) => json!({"id": "jev", "name": "Jev", "about": model}),
             Some(Decider::Laya { url, .. }) => json!({"id": "laya", "name": "Laya", "about": url}),
+            Some(Decider::Own { .. }) => json!({"id": "laya", "name": "Laya", "about": "inside the app"}),
             None => json!({"id": "llm", "name": "LLM", "about": "Clear messages are decided by the built-in classifier, the rest by the LLM."}),
         };
-        json!({"trouble": *h.decider_trouble.lock().unwrap(), "kind": e.kind, "laya_url": e.laya_url, "jev_model": e.jev_model, "using": using, "jev_key": h.key_row(JEV_KEY), "laya_key": h.key_row(LAYA_KEY), "usual_laya_url": LAYA_URL})
+        json!({"trouble": *h.decider_trouble.lock().unwrap(), "kind": e.kind, "laya_folder": e.laya_folder, "laya_url": e.laya_url, "jev_model": e.jev_model, "using": using, "jev_key": h.key_row(JEV_KEY), "laya_key": h.key_row(LAYA_KEY), "usual_laya_url": LAYA_URL})
     }
 
     // ---------- the one door ----------
@@ -387,6 +388,13 @@ impl App {
                 if let Some(kind) = input.get("kind") {
                     s.engine.kind = read(kind.clone())?;
                 }
+                if input["laya_folder"].is_string() {
+                    let folder = text("laya_folder").trim().to_string();
+                    if !folder.is_empty() {
+                        h.test_decider(&Decider::Own { folder: folder.clone().into() })?;
+                    }
+                    s.engine.laya_folder = folder;
+                }
                 if input["laya_url"].is_string() {
                     let url = text("laya_url").trim_end_matches('/').to_string();
                     if !url.is_empty() {
@@ -411,20 +419,25 @@ impl App {
                 }
                 Ok(self.decisions())
             }
-            // Is Laya running on this computer at its usual address?
-            "laya_find" => match h.test_decider(&Decider::Laya { url: LAYA_URL.into(), key: h.home.key(LAYA_KEY) }) {
-                Ok(said) => {
-                    let mut s = h.home.settings();
+            // Is Laya on this computer: its weights in a usual folder, or a server at its usual address?
+            "laya_find" => {
+                let mut s = h.home.settings();
+                let own = h.usual_laya_folders().into_iter().find_map(|f| Some((h.test_decider(&Decider::Own { folder: f.clone() }).ok()?, f)));
+                let said = if let Some((said, folder)) = own {
+                    s.engine.laya_folder = folder.display().to_string();
+                    said
+                } else {
+                    let said = h.test_decider(&Decider::Laya { url: LAYA_URL.into(), key: h.home.key(LAYA_KEY) })?;
                     s.engine.laya_url = LAYA_URL.into();
-                    if s.engine.kind == EngineKind::Llm {
-                        s.engine.kind = EngineKind::Auto;
-                    }
-                    h.home.save_settings(&s)?;
-                    self.learn_again();
-                    Ok(json!({"said": said, "decisions": self.decisions()}))
+                    said
+                };
+                if s.engine.kind == EngineKind::Llm {
+                    s.engine.kind = EngineKind::Auto;
                 }
-                Err(e) => Err(e),
-            },
+                h.home.save_settings(&s)?;
+                self.learn_again();
+                Ok(json!({"said": said, "decisions": self.decisions()}))
+            }
 
             "doctor" => Ok(json!(h.doctor())),
             "open" => {

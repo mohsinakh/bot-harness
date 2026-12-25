@@ -137,7 +137,8 @@ fn solve() {
     let gram: Vec<Vec<f64>> = serde_json::from_value(r["gram"].clone()).unwrap();
     let y: Vec<usize> = serde_json::from_value(r["y"].clone()).unwrap();
     let want: Vec<Vec<f64>> = serde_json::from_value(r["p"].clone()).unwrap();
-    let head = letters::solve(&gram, &y, 3);
+    let flat = letters::Likeness { n: y.len(), rows: gram.concat() };
+    let head = letters::solve(&flat, &y, 3, &vec![1.0; y.len()]);
     for (i, w) in want.iter().enumerate() {
         let p = letters::softmax(&head.scores(&gram[i]), 1.0);
         for (a, b) in p.iter().zip(w) {
@@ -150,7 +151,7 @@ fn solve() {
 fn threshold() {
     check("threshold", |r| {
         let rows: Vec<(f64, bool)> = r["confidence"].as_array().unwrap().iter().zip(r["right"].as_array().unwrap()).map(|(c, x)| (c.as_f64().unwrap(), x == true)).collect();
-        json!(letters::threshold(rows))
+        json!(letters::threshold(rows, 0.95))
     }, want);
 }
 

@@ -1,5 +1,5 @@
 [workspace]
-members = ["core", "app"]
+members = ["core", "app", "laya"]
 resolver = "2"
 
 [workspace.package]
@@ -20,6 +20,12 @@ opt-level = "s"
 lto = "thin"
 codegen-units = 1
 strip = true
+
+[profile.release.package.laya] # reading a message is a lot of arithmetic
+opt-level = 3
+
+[profile.dev.package.laya]
+opt-level = 3
 
 [profile.dev.package.harness] # training a bot's decision is a lot of arithmetic
 opt-level = 2

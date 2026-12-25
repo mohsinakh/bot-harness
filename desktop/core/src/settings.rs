@@ -50,6 +50,8 @@ pub enum EngineKind {
 #[serde(default)]
 pub struct EngineChoice {
     pub kind: EngineKind,
+    /// The folder with Laya's weights, to run it inside the app. Empty = not used. Goes before `laya_url`.
+    pub laya_folder: String,
     /// Where laya-serve runs. Empty = not used.
     pub laya_url: String,
     /// Pinned, because a newer model answers with other numbers and the bots would need new training.
@@ -58,7 +60,7 @@ pub struct EngineChoice {
 
 impl Default for EngineChoice {
     fn default() -> Self {
-        EngineChoice { kind: EngineKind::Auto, laya_url: String::new(), jev_model: "jev-1.16.0".into() }
+        EngineChoice { kind: EngineKind::Auto, laya_folder: String::new(), laya_url: String::new(), jev_model: "jev-1.16.0".into() }
     }
 }
 
