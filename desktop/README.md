@@ -38,7 +38,7 @@ Settings, Privacy & Security, Open Anyway. Windows: More info, Run anyway.
 | `app/` | the window (Tauri 2) |
 | `ui/` | the interface, plain HTML, CSS and JavaScript without a build step |
 | `connectors/` | ready actions: Hacker News, News, Weather, Wikipedia, Exchange rates, GitHub |
-| `tools/` | makes `core/data/models.json.gz` and the recorded answers of the Python harness in `core/tests/golden` |
+| `tools/` | starts Laya; makes `core/data/models.json.gz` and the recorded answers of the Python harness in `core/tests/golden` |
 
 **Models.** Any provider in the catalogue of [models.dev](https://models.dev), Ollama, LM Studio, or your own server. The
 size of the context window comes from, in this order: what you set, what an error of the server taught, what the server
@@ -46,7 +46,8 @@ says, the catalogue, the usual size of the model's family. Prompts, replies, lis
 What no longer fits in the history is summed up once; the chat on disk stays whole.
 
 **Decisions.** Jev with a key, else a running Laya (`laya-serve`), else the app's own small classifier for clear messages
-and the LLM for the rest. An action that changes something always needs the LLM's agreement.
+and the LLM for the rest. An action that changes something always needs the LLM's agreement. `tools/start_laya.sh` starts the Laya of this project
+on a Mac that has the Python harness set up; the app finds it there.
 
 **Scripts** are JavaScript in QuickJS, inside the app. They have no file system, network or programs of their own, only
 `ctx`: the approved websites over https, the approved folders, and the tools and connector actions in the plan. A key is a
