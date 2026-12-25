@@ -42,6 +42,11 @@ impl Crew {
         })
     }
 
+    /// How many threads there are, with the caller's own.
+    pub fn size(&self) -> usize {
+        self.others + 1
+    }
+
     /// Calls `work` once for each number below `count`, on all threads, and returns when all calls are done.
     pub fn share(&self, count: usize, work: Work) {
         if self.others == 0 || count < 2 {

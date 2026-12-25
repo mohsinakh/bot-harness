@@ -279,6 +279,34 @@ Example for a bot with one action show_weather:
         }
         vec![system(rules), user(text)]
     }
+
+    /// The second round: what people really type and the first round does not think of. `so_far`: a few examples per option.
+    pub fn router_more(&self, user_texts: &[String], actions: &[Action], so_far: &[(String, Vec<String>)]) -> Vec<Msg> {
+        let rules = format!(r#"A small fast model reads each message a user sends to a bot and picks one option. It learned from example messages that an LLM wrote. They are too clean: the model fails on what people really type. Write the messages that are missing.
+
+For every action write 12 new messages, none like the ones that exist and none twice:
+- details: 3 whole sentences, as one speaks to an assistant, with the names, dates, times, places or amounts that people mention ("can you check if my table for four at luigi's on friday still stands")
+- needs: 2 that do not ask, they say what is wrong or what they need, and the action is what helps ("im out of milk" for add_item, "is it jacket weather" for show_weather)
+- short: 2 of one to three words that can only mean this action
+- other_words: 2 with everyday words that the examples and the action's description do not use
+- mixed: 3 in the language or mix of languages that the user uses below, typed fast. If that is only English, write Hinglish in Latin letters ("kitna bacha hai", "kal wala dikhao")
+For llm_answer write 5 messages in each of three groups:
+- near: whole sentences about the same subject, with the same words and details as the actions, for something that no action does ("dim the lamp in the hall" when the bot can only switch it off)
+- about: questions about how things work, advice, opinions, short reactions ("are you sure")
+- elsewhere: what people ask an assistant that has nothing to do with this bot, in whole sentences ("how far is the moon", "email my boss that im late")
+
+Every message must clearly belong to its option and to no other one. If it could be two, leave it out. Think of people of all ages: someone in a hurry, someone who writes whole sentences, someone who only sends a word. A user types it to get something NOW: never write times at which the bot should run by itself.
+
+The form, on one line: {{"examples": {{"llm_answer": {{"near": [], "about": [], "elsewhere": []}}, "<option>": {{"details": [], "needs": [], "short": [], "other_words": [], "mixed": []}}}}}}
+
+{DATA_RULE}"#);
+        let listing: Vec<String> = actions.iter().map(|a| {
+            let known: Vec<&String> = so_far.iter().filter(|(l, _)| *l == a.name).flat_map(|(_, rows)| rows).collect();
+            format!("- {}: {}\n  existing: {}", a.name, a.description, dumps(&json!(known)))
+        }).collect();
+        let names: Vec<&str> = actions.iter().map(|a| a.name.as_str()).chain(["llm_answer"]).collect();
+        vec![system(rules), user(format!("The bot's actions:\n{}\n\nHow the user writes:\n{}\n\nThe option names are exactly: {}", listing.join("\n"), self.data("USER_TEXTS", &json!(user_texts), 2000), names.join(", ")))]
+    }
 }
 
 /// The first variant that leaves room for the reply in one request, else the last and smallest one.

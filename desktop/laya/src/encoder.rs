@@ -11,10 +11,10 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::crew::{Crew, Shared};
-use crate::maths::{gated_gelu, normalise, softmax, times_plain, widen, Matrix};
+use crate::maths::{gated_gelu, normalise, softmax, times_plain, widen, Matrix, LONG};
 
 /// The most tokens a text may have, with its frame.
-pub const LONGEST: usize = 256;
+pub const LONGEST: usize = 512;
 
 #[derive(Deserialize)]
 struct Config {
@@ -53,6 +53,7 @@ pub struct Encoder {
     words: Range<usize>,
     word_norm: Vec<f32>,
     layers: Vec<Layer>,
+    index: Index,
 }
 
 /// Where a matrix is in the file, checked for its size.
@@ -64,7 +65,10 @@ struct Index {
 
 impl Index {
     fn find(&self, name: &str, count: usize) -> Result<Range<usize>, String> {
-        let entry = &self.header[format!("encoder.{name}.weight")];
+        self.find_whole(&format!("encoder.{name}.weight"), count)
+    }
+    fn find_whole(&self, name: &str, count: usize) -> Result<Range<usize>, String> {
+        let entry = &self.header[name];
         let at = |i: usize| entry["data_offsets"][i].as_u64().map(|v| v as usize + self.start);
         let (Some(a), Some(b)) = (at(0), at(1)) else { return Err(format!("Laya's weights have no {name}.")) };
         if entry["dtype"] != "F16" || b < a || b - a != count * 2 || b > self.length || a % 2 != 0 {
@@ -106,7 +110,7 @@ impl Encoder {
         let words = index.header["encoder.embeddings.tok_embeddings.weight"]["shape"][0].as_u64().unwrap_or(0) as usize;
         let words = index.find("embeddings.tok_embeddings", words * h)?;
         let word_norm = small(index.find("embeddings.norm", h)?);
-        Ok(Encoder { config, words, word_norm, layers, map })
+        Ok(Encoder { config, words, word_norm, layers, map, index })
     }
 
     pub fn size(&self) -> usize {
@@ -115,6 +119,31 @@ impl Encoder {
 
     pub fn layers(&self) -> usize {
         self.layers.len()
+    }
+
+    pub fn eps(&self) -> f32 {
+        self.config.norm_eps
+    }
+
+    // For the head (answer.rs), whose weights are in the same file.
+    pub fn place(&self, name: &str, count: usize) -> Option<Range<usize>> {
+        self.index.find_whole(name, count).ok()
+    }
+
+    pub fn numbers(&self, at: &Range<usize>) -> &[u16] {
+        halves(&self.map, at)
+    }
+
+    pub fn vector(&self, name: &str, count: usize) -> Option<Vec<f32>> {
+        self.vector_of(name, count, count)
+    }
+
+    /// The first `count` of `all` numbers.
+    pub fn vector_of(&self, name: &str, all: usize, count: usize) -> Option<Vec<f32>> {
+        let at = self.place(name, all)?;
+        let mut v = vec![0.0; count];
+        widen(&self.numbers(&at)[..count], &mut v);
+        Some(v)
     }
 
     /// For each text, the mean over the tokens between its first and its last one, after each of the `wanted` layers.
@@ -209,11 +238,23 @@ impl Encoder {
             for (t, row) in scores.chunks_exact_mut(n).enumerate() {
                 row.iter_mut().enumerate().for_each(|(o, s)| *s = if o.abs_diff(t) <= l.sight { *s * scale } else { f32::MIN });
                 softmax(row);
+                if n > LONG {
+                    continue;
+                }
                 // SAFETY: every token and head has its own part.
                 let to = unsafe { out.part((first + t) * h + head * d, d) };
                 to.fill(0.0);
                 for (share, value) in row.iter().zip(value.chunks_exact(d)) {
                     to.iter_mut().zip(value).for_each(|(o, v)| *o += share * v);
+                }
+            }
+            if n > LONG {
+                let turned: Vec<f32> = (0..d).flat_map(|c| (0..n).map(move |t| (t, c))).map(|(t, c)| value[t * d + c]).collect();
+                let mut found = vec![0.0f32; n * d];
+                times_plain(&scores, &turned, &mut found, n, d, n);
+                for (t, row) in found.chunks_exact(d).enumerate() {
+                    // SAFETY: every token and head has its own part.
+                    unsafe { out.part((first + t) * h + head * d, d) }.copy_from_slice(row);
                 }
             }
         });

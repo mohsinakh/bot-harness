@@ -56,6 +56,30 @@ fn layers_say_the_same() {
     }
 }
 
+#[derive(Deserialize)]
+struct Answers {
+    question: String,
+    options: Vec<(String, String)>,
+    answers: Vec<Answer>,
+}
+#[derive(Deserialize)]
+struct Answer {
+    text: String,
+    probabilities: Vec<f32>,
+}
+
+#[test]
+fn its_own_answer_is_the_same() {
+    let laya = Laya::open(&tiny(), &cache("answers.bin")).unwrap();
+    let golden: Answers = serde_json::from_slice(&std::fs::read(tiny().join("answers.json")).unwrap()).unwrap();
+    let question = laya.question(&golden.question, &golden.options, 256);
+    let texts: Vec<&str> = golden.answers.iter().map(|a| a.text.as_str()).collect();
+    for (row, got) in golden.answers.iter().zip(laya.answer(&question, &texts).unwrap()) {
+        let off = got.iter().zip(&row.probabilities).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+        assert!(got.len() == golden.options.len() && off < 3e-3, "{:?}: {got:?} and not {:?}", row.text, row.probabilities);
+    }
+}
+
 #[test]
 fn a_folder_without_laya_says_what_is_missing() {
     let e = Laya::open(&std::env::temp_dir(), &cache("none.bin")).err().unwrap();

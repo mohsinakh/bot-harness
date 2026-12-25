@@ -12,6 +12,8 @@ pub struct Matrix<'a> {
 
 /// Rows of weights that are widened at once. They fit into the fast cache next to the text's own numbers.
 const BLOCK: usize = 64;
+/// From this many tokens on, a text counts as long.
+pub const LONG: usize = 40;
 
 thread_local! { static WIDE: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) }; }
 
@@ -35,12 +37,16 @@ impl Matrix<'_> {
         if tokens <= half::MOST_TOKENS && self.columns % 8 == 0 && rows % 4 == 0 && std::arch::is_aarch64_feature_detected!("fp16") {
             return half::times(self, crew, x, &out);
         }
-        crew.share(rows.div_ceil(BLOCK), &|i| WIDE.with_borrow_mut(|wide| {
-            let block = &self.weights[i * BLOCK * self.columns..];
-            let block = &block[..block.len().min(BLOCK * self.columns)];
-            wide.resize(BLOCK * self.columns, 0.0);
+        // The library packs the text's numbers anew for every block, so a long text needs larger blocks.
+        let at_once = if tokens > LONG { rows.div_ceil(crew.size()).next_multiple_of(BLOCK) } else { BLOCK };
+        crew.share(rows.div_ceil(at_once), &|i| WIDE.with_borrow_mut(|wide| {
+            let block = &self.weights[i * at_once * self.columns..];
+            let block = &block[..block.len().min(at_once * self.columns)];
+            if wide.len() < block.len() {
+                wide.resize(block.len(), 0.0);
+            }
             widen(block, &mut wide[..block.len()]);
-            product(x, wide, &out, i * BLOCK, tokens, block.len() / self.columns, self.columns, rows);
+            product(x, wide, &out, i * at_once, tokens, block.len() / self.columns, self.columns, rows);
         }));
     }
 }
@@ -233,6 +239,12 @@ pub fn gated_gelu(x: &[f32], gate: &[f32], out: &mut [f32]) {
         let tail = t * (0.254_829_6 + t * (-0.284_496_72 + t * (1.421_413_8 + t * (-1.453_152 + t * 1.061_405_4)))) * exp(-(z * z)) * 0.5;
         *o = (if *x > 0.0 { *x - x * tail } else { x * tail }) * g;
     }
+}
+
+/// The same without a gate.
+pub fn gelu(x: &mut [f32]) {
+    let from = x.to_vec();
+    gated_gelu(&from, &vec![1.0; from.len()], x);
 }
 
 /// Turns each row into shares that add up to 1.

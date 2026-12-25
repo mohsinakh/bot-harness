@@ -82,6 +82,14 @@ impl Tokens {
         [&[2], ids, &[1]].concat()
     }
 
+    /// The word that stands before each option of a question, and its token.
+    pub fn mask_word(&self) -> &str {
+        "<mask>"
+    }
+    pub fn mask(&self) -> u32 {
+        self.special.iter().find(|s| s.word == self.mask_word()).map_or(4, |s| s.id)
+    }
+
     pub fn ids(&self, text: &str) -> Vec<u32> {
         let mut out = Vec::new();
         let mut rest = text;

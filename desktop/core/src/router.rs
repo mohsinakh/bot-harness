@@ -2,7 +2,7 @@
 //!
 //! 1. A classifier that was trained on the bot's example messages. It reads the letters of the message, and what Laya's
 //!    inner layers make of it, or the scores of Jev or of a Laya server. It acts alone only when it was right often
-//!    enough on held-out examples.
+//!    enough on held-out examples. With Laya inside the app, Laya's own answer has a say as well (certainty.rs).
 //! 2. The LLM, for everything else (engine.rs).
 
 use std::sync::Arc;
@@ -14,13 +14,14 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
 use crate::app::Harness;
+use crate::certainty::Certainty;
 use crate::copies;
 use crate::decide::{Decider, LAYERS};
 use crate::letters::{self, Likeness};
 use crate::models::{RouteDecision, RouterSpec, LLM_ANSWER};
 
 /// Raise it when the features or the classifier change: old files are then refused.
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 /// An option with fewer examples is never chosen without the LLM.
 const MIN_EXAMPLES: usize = 8;
 /// How much a copy of an example counts. The example itself counts 1.
@@ -59,6 +60,8 @@ struct Head {
     weights: Vec<f32>,
     bias: Vec<f64>,
     scale: f64,
+    /// How often it was right on held-out examples.
+    accuracy: f64,
     /// None: it never acts alone.
     threshold: Option<f64>,
     #[serde(with = "packed")]
@@ -244,7 +247,7 @@ impl Head {
                 row.other.iter().enumerate().for_each(|(i, v)| weights[(letters::DIM + i) * k + c] += f64::from(*v) * a);
             }
         }
-        (Head { reads, share, weights: weights.iter().map(|w| *w as f32).collect(), bias: solution.bias, scale, threshold, mean, spread }, outcome)
+        (Head { reads, share, weights: weights.iter().map(|w| *w as f32).collect(), bias: solution.bias, scale, accuracy: outcome.accuracy, threshold, mean, spread }, outcome)
     }
 }
 
@@ -295,15 +298,25 @@ fn learn(spec: &RouterSpec, engine: &str, readings: Option<&[Reading]>) -> Optio
 
 impl Trained {
     /// The decision from the best classifier there is data for.
-    fn decide(&self, text: &str, reading: Option<&Reading>) -> RouteDecision {
+    /// `own`: Laya's own answer, one probability per option, and the formula that weighs both.
+    fn decide(&self, text: &str, reading: Option<&Reading>, own: Option<&(Certainty, Vec<f64>)>) -> RouteDecision {
         let head = self.heads.iter().rev().find(|h| h.reads == Reads::Letters || reading.is_some_and(|r| r.kind() == h.reads)).expect("letters are always there");
         let p = head.probabilities(text, reading.filter(|_| head.reads != Reads::Letters));
-        let b = best(&p);
-        let sure = head.threshold.is_some_and(|t| p[b] >= t) && !self.weak.contains(&self.labels[b]);
+        let (p, b, confidence, sure) = match own.filter(|(_, own)| head.reads == Reads::Layers && own.len() == p.len()) {
+            Some((formula, own)) => {
+                let v = formula.judge(&p, own, text, self.labels.iter().position(|l| l == LLM_ANSWER), head.accuracy);
+                (v.probabilities, v.pick, v.certainty, v.sure)
+            }
+            None => {
+                let b = best(&p);
+                let c = p[b];
+                (p, b, c, head.threshold.is_some_and(|t| c >= t))
+            }
+        };
         RouteDecision {
             label: self.labels[b].clone(),
-            confidence: (p[b] * 1e4).round() / 1e4,
-            sure,
+            confidence: (confidence * 1e4).round() / 1e4,
+            sure: sure && !self.weak.contains(&self.labels[b]),
             source: if head.reads == Reads::Letters { "letters".into() } else { self.engine.split(' ').next().unwrap_or("").into() },
             probabilities: self.labels.iter().zip(&p).map(|(l, v)| (l.clone(), json!((v * 1e4).round() / 1e4))).collect(),
             ms: 0.0,
@@ -374,9 +387,10 @@ impl Harness {
         let trained = self.trained(bot_id, spec);
         let mut decision = match &trained {
             Some(t) if !text.trim().is_empty() => {
-                let scores = self.decider().filter(|d| d.id() == t.engine)
-                    .and_then(|d| self.readings(&d, spec, &[text.trim().to_string()]).ok()).and_then(|s| s.into_iter().next());
-                t.decide(text, scores.as_ref())
+                let decider = self.decider().filter(|d| d.id() == t.engine);
+                let scores = decider.as_ref().and_then(|d| self.readings(d, spec, &[text.trim().to_string()]).ok()).and_then(|s| s.into_iter().next());
+                let own = decider.as_ref().filter(|_| scores.is_some()).and_then(|d| self.own_answer(d, spec, text.trim()));
+                t.decide(text, scores.as_ref(), own.as_ref())
             }
             _ => RouteDecision { label: LLM_ANSWER.into(), confidence: 0.0, sure: false, source: "none".into(), probabilities: Map::new(), ms: 0.0 },
         };
@@ -389,7 +403,7 @@ impl Harness {
 /// For examples/measure.rs: learns, then decides for each text.
 pub fn measure(spec: &RouterSpec, engine: &str, readings: Option<&[Reading]>, texts: &[(String, Option<Reading>)]) -> Vec<RouteDecision> {
     let (trained, _) = learn(spec, engine, readings).expect("enough examples");
-    texts.iter().map(|(t, s)| trained.decide(t, s.as_ref())).collect()
+    texts.iter().map(|(t, s)| trained.decide(t, s.as_ref(), None)).collect()
 }
 
 /// The texts that `readings` must cover, in order.
