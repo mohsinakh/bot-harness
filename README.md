@@ -1,80 +1,94 @@
-# Laya-first bot harness
+# Bot Harness
 
-You describe a bot. An LLM builds it once: it plans the bot, writes its scripts and tests them. After that, Laya (a small
-model on this Mac) decides what each message needs, fixed scripts do the work, and the LLM is called only to write text.
+Describe a job in plain words, such as "every morning at 8, show me the top Hacker News stories about AI". The app plans
+the bot, writes and tests its scripts, and then runs it when you ask or at the times you set.
 
-There is also a desktop app for Mac and Windows, written again in Rust: see [desktop/README.md](desktop/README.md).
+A small decision model picks what each message needs and fixed scripts do the work. The LLM is only asked when text has to
+be written or a choice is unclear, so a message costs few tokens.
 
-## Start
+![The Connections page of the app](docs/app.png)
+
+## Download
+
+| | | |
+|---|---|---|
+| **Mac** | macOS 13 or newer, Apple silicon | [Bot-Harness-mac-apple-silicon.dmg](https://github.com/mohsinakh/bot-harness/releases/latest/download/Bot-Harness-mac-apple-silicon.dmg) |
+| **Windows** | 64-bit | [Bot-Harness-windows-setup.exe](https://github.com/mohsinakh/bot-harness/releases/latest/download/Bot-Harness-windows-setup.exe) |
+| **Linux** | Ubuntu 22.04, Debian 12 or newer, 64-bit Intel or AMD | [Bot-Harness-linux-x64.deb](https://github.com/mohsinakh/bot-harness/releases/latest/download/Bot-Harness-linux-x64.deb) |
+| **Linux** | other distributions | [Bot-Harness-linux-x64.AppImage](https://github.com/mohsinakh/bot-harness/releases/latest/download/Bot-Harness-linux-x64.AppImage) |
+
+This repository is private: the links work in a browser that is signed in to a GitHub account with access to it. All
+versions are under [Releases](https://github.com/mohsinakh/bot-harness/releases).
+
+## Install
+
+The apps are not signed with a paid certificate, so Mac and Windows warn you at the first start.
+
+**Mac.** Open the `.dmg` and drag Bot Harness into Applications. Open it once. If macOS blocks it, go to System Settings,
+Privacy & Security, and choose **Open Anyway**.
+
+**Windows.** Run the installer. If a blue window appears, choose **More info**, then **Run anyway**.
+
+**Ubuntu and Debian.** In the folder with the download:
 
 ```bash
-./run.sh
+sudo apt install ./Bot-Harness-linux-x64.deb
 ```
 
-Open http://127.0.0.1:8765 and press **New bot**. Another port: `HARNESS_PORT=8766 ./run.sh`.
-
-It needs macOS, Python 3.12 and the Laya weights in `../laya-multilingual` (or set `HARNESS_LAYA_DIR`).
-
-Keys go in `private/keys.env`, never in the chat. The file is read again for every call, so there is no restart. Git ignores
-`private/` and `data/`, so a fresh clone has no keys and no bots. Make the file there with:
+**Other Linux.** Make the file executable and start it:
 
 ```bash
-mkdir -m 700 -p private && install -m 600 keys.env.example private/keys.env
+chmod +x Bot-Harness-linux-x64.AppImage
+./Bot-Harness-linux-x64.AppImage
 ```
 
-| Line | Needed for |
-|---|---|
-| `GROQ_API_KEY` or `OLLAMA_API_KEY` | the LLM, gpt-oss 120b |
-| `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD` | Gmail bots. Use an [app password](https://myaccount.google.com/apppasswords), not your normal one |
-| anything else | a bot that needs a key adds its own empty line and tells you |
+If it says that FUSE is missing, start it with `APPIMAGE_EXTRACT_AND_RUN=1 ./Bot-Harness-linux-x64.AppImage`.
 
-Groq's free plan allows 100 requests a day and 8,000 tokens a minute. Building a bot takes about 8 requests and 1 to 2
-minutes, most of it waiting for the limit per minute. A message takes 1 to 3 requests.
+## Set up
 
-To look around without a key: `.venv/bin/python tests/standin_server.py`, then http://127.0.0.1:8766. Everything is real
-there except the LLM, and it can only build a Hacker News reader.
+The app asks for two things before the first bot. Both can be changed later under **Connections**.
 
-## What happens
+1. **A language model.** Choose a provider and paste its key, or use Ollama, LM Studio or your own server. Groq has a free
+   plan that is enough to try the app. The size of the model's context window is picked up by itself.
+2. **Who decides what a message needs.** Any of these works:
+   - **Jev:** paste a key.
+   - **Laya:** the open model, on your own computer. Run `pip install laya-serve`, then `laya-serve`, and the app finds it.
+   - **Neither:** a small built-in classifier takes the clear messages and the LLM takes the rest.
 
-**Creating a bot**
-1. You fill in the dialog. If the purpose is unclear, the bot asks one question.
-2. It posts one plan card: actions, access, settings, timings. You edit and confirm it once.
-3. If keys are missing, it says which lines to fill in.
-4. The LLM writes the scripts. A static check and one test run follow. In the test run nothing outside is changed.
-   Failing scripts go back to the LLM, at most 3 times each.
-5. The LLM writes the Laya prompt and example messages. Laya is adapted to them in a few seconds.
+## Use it
 
-**A message**
-1. Laya picks an action or "no script". If it is not sure, or the action changes something, the LLM confirms the pick
-   with one small call. When Laya picks "no script", the LLM answers and can hand the message back to an action.
-2. The scripts run. If a step needs text (mail drafts), as many items as fit go into one LLM request, and only the ones the LLM
-   marks ok go on to the next script.
-3. The results and your question go to the LLM, which writes the answer.
+1. Press **New bot** and describe the job. It asks at most one question.
+2. Read the plan: what the bot does, which websites and folders it may use, and when it runs. Change it in words, or
+   confirm it.
+3. If a key is missing, the chat shows a field for it. The app then writes the scripts and tests them. Nothing outside is
+   changed during the test.
+4. Write to the bot, or wait for its next run. **Plan**, **Scripts** and **Log** at the top right show everything it did.
 
-A schedule runs the same steps without step 1 and lists the results without an LLM answer.
+Under **Connections** you can also turn on ready connectors (Hacker News, News, Weather, Wikipedia, Exchange rates,
+GitHub), add MCP servers by address, and run a health check.
 
-## Safety
+Bots run only while the app is running and the computer is awake. Closing the window keeps the app running. To quit, use
+⌘Q on a Mac, or the icon in the tray on Windows and Linux. If your Linux desktop shows no tray icons, open the app again to
+get the window back.
 
-- Scripts run in the macOS sandbox. They cannot read your files or keys, start programs, send mail over SMTP, or write
-  outside their own folder. They reach only the folders you approved. The list of approved websites is enforced in Python, not by the
-  sandbox, so it is the weaker of the two walls.
-- Gmail bots can read the inbox and save drafts. There is no send function.
-- What scripts read (mail text, web pages) goes to the LLM provider when text has to be written or judged.
-- Deleting a bot moves it to `data/trash/`.
+## Your data
 
-## Where things are
+Keys, bots and chats stay on your computer, in one folder. A key is sent only to its own service. What a bot reads goes to
+your language model when text has to be written or judged.
 
 | | |
 |---|---|
-| `data/bots/<id>/` | one bot: plan, chat, scripts, memory, trained Laya head |
-| `data/logs/<date>.jsonl` | every LLM request and reply, Laya decision, script run and step. Also under Details, Log |
-| `CONTRACTS.md` | how the components fit together |
-| `harness/` | `router` + `laya_engine` (Laya), `builder` + `prompts` (setup), `engine` + `scheduler` + `server` (running), `runner` + `checker` + `sdk/` (scripts), `llm` |
+| Mac | `~/Library/Application Support/Bot Harness` |
+| Windows | `%APPDATA%\Bot Harness` |
+| Linux | `~/.local/share/Bot Harness` |
 
-## Tests
+## Next steps
 
-```bash
-.venv/bin/python -m pytest -q -m "not slow"
-```
+- **Android and iOS apps.** Phone apps that connect to the harness while it runs on your laptop: read and answer your bots'
+  chats, confirm a plan, and see when a bot has finished. The bots, keys and scripts stay on the laptop, so it has to be on.
+- **Gmail and Google sign-in** in the desktop app.
 
-No test calls a real LLM or Gmail. `-m slow` loads the real Laya model.
+## For developers
+
+- [desktop/README.md](desktop/README.md): how the app is built, and how a release is made
+- [docs/python-version.md](docs/python-version.md): the first version, in Python

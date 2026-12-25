@@ -3,7 +3,8 @@
 You describe a job in plain words. The bot asks at most one question, shows its plan, and builds itself. After that, a
 small decision model picks what each message needs, fixed scripts do the work, and the LLM only writes text.
 
-This is the Python harness from the folder above, written again in Rust, with a window. It shares no data with it.
+This is the [Python version](../docs/python-version.md) written again in Rust, with a window. It shares no data with it. How
+to install and use the app is in the [main readme](../README.md).
 
 ## Run and build
 
@@ -13,11 +14,19 @@ cargo run -p harness --example serve "" 8790              # the interface in a b
 cd app && npx @tauri-apps/cli@2.13.1 build --bundles app,dmg   # Mac, needs the Xcode command line tools
 ```
 
-Windows: every push to the branch `desktop-app` builds the installer on a Windows machine at GitHub
-(`.github/workflows/desktop.yml`). It is under Actions, in the run's artifact `bot-harness-windows`.
+Linux: `npx @tauri-apps/cli@2.13.1 build --bundles deb,appimage`, with the system libraries listed in
+`.github/workflows/desktop.yml`. Windows: `--bundles nsis`.
 
-Neither app is signed with a paid certificate, so the first start needs one extra step. Mac: open it once, then System
-Settings, Privacy & Security, Open Anyway. Windows: More info, Run anyway.
+A push to the branch `desktop-app` tests the app on Linux at GitHub, builds its packages there and starts them once.
+
+## Make a release
+
+1. Set the version in `Cargo.toml` and commit.
+2. `git tag v0.1.1 && git push origin v0.1.1`. GitHub tests and builds the Windows and Linux files and puts them into a
+   draft release with the text of `RELEASE.md`. This takes about 40 minutes.
+3. On a Mac with Apple silicon: `tools/release_mac.sh v0.1.1`. It builds the Mac app from the same version and adds it to
+   the draft.
+4. Look at the draft under Releases, and publish it. The links in the main readme point to the newest published release.
 
 ## Where things are
 
@@ -25,6 +34,7 @@ Settings, Privacy & Security, Open Anyway. Windows: More info, Run anyway.
 |---|---|
 | Mac | `~/Library/Application Support/Bot Harness` |
 | Windows | `%APPDATA%\Bot Harness` |
+| Linux | `~/.local/share/Bot Harness` |
 | `private/` | keys and sign-ins, and nowhere else. Never shown again, never logged |
 | `data/` | settings, bots, their scripts and chats, and the log |
 
@@ -38,7 +48,7 @@ Settings, Privacy & Security, Open Anyway. Windows: More info, Run anyway.
 | `app/` | the window (Tauri 2) |
 | `ui/` | the interface, plain HTML, CSS and JavaScript without a build step |
 | `connectors/` | ready actions: Hacker News, News, Weather, Wikipedia, Exchange rates, GitHub |
-| `tools/` | starts Laya; makes `core/data/models.json.gz` and the recorded answers of the Python harness in `core/tests/golden` |
+| `tools/` | starts Laya; builds the Mac release; makes `core/data/models.json.gz` and the recorded answers of the Python harness in `core/tests/golden` |
 
 **Models.** Any provider in the catalogue of [models.dev](https://models.dev), Ollama, LM Studio, or your own server. The
 size of the context window comes from, in this order: what you set, what an error of the server taught, what the server
