@@ -1,8 +1,10 @@
-# Tests the harness on Windows, builds the installer there, and starts the app once to see its window.
-name: Desktop app (Windows)
+# A push to the branch tests the app on Linux, builds the Linux packages and starts them once.
+# A tag like v0.1.1 does the same on Windows too and puts all files into a draft release. The Mac app is added from a Mac.
+name: Desktop app
 on:
   push:
     branches: [desktop-app]
+    tags: ["v*"]
     paths: ["desktop/**", ".github/workflows/desktop.yml"]
   workflow_dispatch:
 permissions:
@@ -10,13 +12,85 @@ permissions:
 concurrency:
   group: desktop-${{ github.ref }}
   cancel-in-progress: true
+env:
+  TAURI: "@tauri-apps/cli@2.13.1"
+defaults:
+  run:
+    working-directory: desktop
 jobs:
-  windows:
-    runs-on: windows-latest
+  linux:
+    runs-on: ubuntu-22.04 # the oldest one still offered: what is built here also runs on newer systems
     timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf file xdg-utils
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop
+          cache-on-failure: true
+      - name: Tests
+        run: cargo test -p harness --locked --no-fail-fast
+      - name: Packages
+        working-directory: desktop/app
+        run: npx --yes "$TAURI" build --bundles deb,appimage --ci
+      - name: Collect
+        run: |
+          mkdir out
+          cp target/release/bundle/deb/*.deb out/Bot-Harness-linux-x64.deb
+          cp target/release/bundle/appimage/*.AppImage out/Bot-Harness-linux-x64.AppImage
+          dpkg-deb -I out/*.deb
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bot-harness-linux
+          path: desktop/out
+
+  linux-start: # on a newer Ubuntu than the one it was built on
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     defaults:
       run:
-        working-directory: desktop
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bot-harness-linux
+      - name: Install
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy ./Bot-Harness-linux-x64.deb xvfb xdotool imagemagick dbus-x11 openbox fonts-ubuntu
+          chmod +x Bot-Harness-linux-x64.AppImage
+      - name: Start each once
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          cat > start.sh <<'S'
+          openbox & sleep 2
+          BOT_HARNESS_HOME="$PWD/home-$2" "$1" > "$2.log" 2>&1 & app=$!
+          sleep 20
+          kill -0 $app || { echo "The app closed by itself"; cat "$2.log"; exit 1; }
+          import -window root "$2-start.png"
+          xdotool key ctrl+comma; sleep 3
+          import -window root "$2-connections.png"
+          find "home-$2" | head; kill $app; cat "$2.log"
+          S
+          for one in "bot-harness deb" "./Bot-Harness-linux-x64.AppImage appimage"; do
+            xvfb-run -a -s "-screen 0 1280x860x24" dbus-run-session -- bash -e start.sh $one
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-windows
+          path: "*.png"
+
+  windows:
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
@@ -27,10 +101,12 @@ jobs:
         run: cargo test -p harness --locked --no-fail-fast
       - name: Installer
         working-directory: desktop/app
-        run: npx --yes @tauri-apps/cli@2.13.1 build --bundles nsis --ci
+        run: npx --yes $env:TAURI build --bundles nsis --ci
       - name: Start it once
         shell: pwsh
         run: |
+          mkdir out
+          Copy-Item target\release\bundle\nsis\*.exe out\Bot-Harness-windows-setup.exe
           $env:BOT_HARNESS_HOME = "$env:RUNNER_TEMP\home"
           $app = Start-Process target\release\bot-harness.exe -PassThru
           Start-Sleep 25
@@ -40,12 +116,34 @@ jobs:
           $image = New-Object System.Drawing.Bitmap $b.Width, $b.Height
           [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
           $image.Save("$env:RUNNER_TEMP\window.png")
-          Get-ChildItem -Recurse $env:BOT_HARNESS_HOME | Select-Object FullName, Length
           Stop-Process $app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bot-harness-windows
+          path: desktop/out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: bot-harness-windows
-          path: |
-            desktop/target/release/bundle/nsis/*.exe
-            ${{ runner.temp }}/window.png
+          name: windows-window
+          path: ${{ runner.temp }}/window.png
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [linux, linux-start, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bot-harness-*
+          path: files
+          merge-multiple: true
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag --title "Bot Harness ${GITHUB_REF_NAME#v}" --notes-file desktop/RELEASE.md

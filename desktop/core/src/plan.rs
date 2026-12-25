@@ -315,7 +315,7 @@ pub fn check_folder(text: &str, app: &std::path::Path) -> Result<String, String>
     let real = std::fs::canonicalize(&path).map_err(|_| format!("The system does not let the app open {}", path.display()))?;
     let home = std::fs::canonicalize(home).unwrap_or_default();
     if let Some(top) = real.strip_prefix(&home).ok().and_then(|p| p.components().next()).map(|c| c.as_os_str().to_string_lossy().into_owned()) {
-        if top.starts_with('.') || matches!(top.as_str(), "Library" | "AppData") {
+        if top.starts_with('.') || matches!(top.as_str(), "Library" | "AppData" | "snap") {
             return Err(format!("~/{top} holds private settings and keys, so a bot may not use it."));
         }
     }
