@@ -89,7 +89,9 @@ impl App {
             let rows = h.home.messages(&bot.id, 0);
             let last = rows.last();
             let unanswered = last.is_none_or(|m| m.role == Role::User || m.kind == Kind::Progress);
-            if bot.status.at_work() || bot.status == Status::Scoping && unanswered {
+            if bot.status == Status::Scoping && unanswered && h.undo_change(&mut bot) {
+                let _ = h.home.add_message(&bot.id, Role::System, Kind::Error, "The app was closed before I could plan that change, so I work as before. Please ask for it again.", json!({}));
+            } else if bot.status.at_work() || bot.status == Status::Scoping && unanswered {
                 self.fail(&mut bot, "The app was closed during set-up. Press Retry to continue.");
             } else if last.is_some_and(|m| m.role == Role::User) {
                 let _ = h.home.add_message(&bot.id, Role::System, Kind::Error, "The app was closed before I could answer that. Please send it again.", json!({}));
@@ -527,7 +529,9 @@ impl App {
         let (message, text) = (stored.clone(), text.to_string());
         self.enqueue(id, None, move |h, bot| match bot.status {
             Status::Ready if leaked => h.warn_secret(bot),
-            Status::Ready => h.on_message(bot, &message, &text),
+            Status::Ready => if let Some(change) = h.on_message(bot, &message, &text) {
+                h.change_bot(bot, &change);
+            },
             _ => h.setup_message(bot, &text),
         });
         Ok(json!({"message": stored}))

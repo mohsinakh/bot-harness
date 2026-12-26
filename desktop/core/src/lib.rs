@@ -11,6 +11,7 @@ pub mod builder;
 pub mod catalogue;
 pub mod certainty;
 pub mod check;
+pub mod codes;
 pub mod connections;
 pub mod connectors;
 pub mod copies;

@@ -6,7 +6,7 @@
   "actions": [
     {"name": "search", "about": "Headlines on a topic, newest first.", "gives": "id, title, link, published, source",
      "args": [
-       {"name": "query", "type": "string", "description": "topic or words", "required": true},
+       {"name": "query", "type": "string", "description": "few words; a headline must fit all of them. For a wide topic put OR between: \"AI OR LLM OR robotics\"", "required": true},
        {"name": "days", "type": "integer", "description": "how many days back", "default": 2},
        {"name": "country", "type": "string", "description": "two letters such as IN, US, DE", "default": "IN"},
        {"name": "language", "type": "string", "description": "two letters such as en, hi, de", "default": "en"},

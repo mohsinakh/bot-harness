@@ -226,6 +226,7 @@ reply is in the user's language."#, self.block("REQUEST", request, 6000), self.d
 
 - This was a test: steps that change something were only simulated. That is correct, not a problem.
 - An action that found nothing (no new entries) is fine.
+- When the bot runs by itself, and that its results reach the user, is the job of the program and not of a script. It is never a problem.
 - Texts and lists were shortened for you: "sample" shows only the first items, items_out is how many there really were, and at most 3 items went through the LLM step. That is not a problem, so never call the results too few because of it.
 - Report a problem only if the user would call the result wrong: the wrong entries, missing fields, empty texts, a filter that does the opposite. Style is not a problem.
 
@@ -278,6 +279,21 @@ Example for a bot with one action show_weather:
             text += &format!("\nYour last answer had far too few examples for: {}. Write new ones, in the full number.", too_few.join(", "));
         }
         vec![system(rules), user(text)]
+    }
+
+    /// Are these examples of "needs no action" really none?
+    pub fn sift(&self, plan: &Plan, texts: &[String]) -> Vec<Msg> {
+        let rules = format!(r#"A bot has these actions:
+{}
+
+Below are messages to that bot, one per line with its number. Find those that plainly ask for exactly what one of the actions does, so that running it now is the whole answer. Judge what the message asks for, not its words: a question about how something works, what something means or what is better, a comment, a thank you, a question about the bot, and a request for something that no action does are not such messages, even when they use the same words. In doubt leave it out.
+
+Example, for a bot with the action show_weather: 1 "could you pull up the forecast for Oslo", 2 "why does it rain more in autumn", 3 "email me the forecast"
+{{"requests": [1]}}
+
+{DATA_RULE}"#, plan.actions.iter().map(|a| format!("- {}: {}", a.name, a.description)).collect::<Vec<_>>().join("\n"));
+        let rows: Vec<String> = texts.iter().enumerate().map(|(i, t)| format!("{} {}", i + 1, dumps(t))).collect();
+        vec![system(rules), user(self.block("MESSAGES", &rows.join("\n"), 8000))]
     }
 
     /// The second round: what people really type and the first round does not think of. `so_far`: a few examples per option.

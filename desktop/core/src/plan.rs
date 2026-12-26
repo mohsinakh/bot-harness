@@ -429,6 +429,18 @@ impl Harness {
             }
         }
         let plan = &mut d.plan;
+        // A daily look at the last two days shows everything twice. The plan may still name another period itself.
+        for s in &plan.schedules {
+            let daily = s.daily_at.as_deref().is_some_and(|t| !t.is_empty());
+            for step in plan.actions.iter_mut().filter(|a| daily && a.name == s.action).flat_map(|a| &mut a.steps) {
+                if let Step::Use(u) = step {
+                    let looks_back = u.action.split_once('.').and_then(|(id, name)| connectors.iter().find(|c| c.manifest.id == id)?.manifest.action(name)).is_some_and(|a| a.args.iter().any(|x| x.name == "days"));
+                    if looks_back && !u.with.contains_key("days") {
+                        u.with.insert("days".into(), 1.into());
+                    }
+                }
+            }
+        }
         let purposes: String = plan.scripts().iter().map(|s| s.purpose.as_str()).collect::<Vec<_>>().join("\n");
         // A connector brings its own keys. The plan keeps one only when a script of the bot uses it as well.
         plan.needs.retain(|n| n.kind != NeedKind::Secret || !connectors.iter().any(|c| c.manifest.fields.iter().any(|f| f.key == n.key)) || purposes.contains(&n.key));

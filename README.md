@@ -127,6 +127,9 @@ Innovations (Apache-2.0). The messages by real people come from
    changed during the test.
 4. Write to the bot, or wait for its next run. **Plan**, **Scripts** and **Log** at the top right show everything it did.
 
+To change a bot that is ready, tell it what should be different from now on, such as "always add a one-line summary". It shows the
+changed plan. Until you confirm it the bot works as before, and "cancel" leaves it like that.
+
 Under **Connections** you can also turn on ready connectors (Hacker News, News, Weather, Wikipedia, Exchange rates,
 GitHub), add MCP servers by address, and run a health check.
 

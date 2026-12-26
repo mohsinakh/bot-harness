@@ -13,6 +13,27 @@ fn variants(s: &Value) -> Option<&Vec<Value>> {
     s["anyOf"].as_array()
 }
 
+/// True when the value has no field that the schema does not name: a sign that a repaired bracket stands where it should.
+pub fn known(schema: &Value, value: &Value) -> bool {
+    fn fits(root: &Value, s: &Value, v: &Value) -> bool {
+        if let Some(r) = s["$ref"].as_str() {
+            return fits(root, &root["$defs"][name_of(r)], v);
+        }
+        if let Some(all) = variants(s) {
+            return all.iter().any(|x| fits(root, x, v));
+        }
+        match v {
+            Value::Object(m) => m.iter().all(|(k, x)| match s["properties"].as_object() {
+                Some(p) => p.get(k).is_some_and(|p| fits(root, p, x)),
+                None => fits(root, &s["additionalProperties"], x),
+            }),
+            Value::Array(rows) => rows.iter().all(|x| fits(root, &s["items"], x)),
+            _ => true,
+        }
+    }
+    fits(schema, schema, value)
+}
+
 // ---------- as TypeScript, the notation LLMs know; far shorter than JSON Schema ----------
 fn ts_type(s: &Value) -> String {
     if let Some(r) = s["$ref"].as_str() {

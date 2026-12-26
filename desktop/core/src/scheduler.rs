@@ -86,7 +86,7 @@ impl Scheduler {
     /// Starts everything that is due now.
     pub fn tick(&self) {
         let now = (self.h.clock)();
-        for bot in self.h.home.list_bots() {
+        for bot in self.h.home.list_bots().into_iter().map(|b| self.h.as_it_works(b)) {
             let wanted = active(&bot);
             let rows = {
                 let _one = self.files.lock().unwrap_or_else(|e| e.into_inner());
@@ -118,7 +118,7 @@ impl Scheduler {
     }
 
     fn run(&self, bot_id: &str, key: &str) {
-        let Ok(bot) = self.h.home.load_bot(bot_id) else { return };
+        let Ok(bot) = self.h.home.load_bot(bot_id).map(|b| self.h.as_it_works(b)) else { return };
         let Some(s) = active(&bot).remove(key) else { return }; // paused or removed while it was waiting in the queue
         self.h.stop(bot_id, false);
         self.update(bot_id, key, |r| r.last = Some((self.h.clock)()));

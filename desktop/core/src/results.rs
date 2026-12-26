@@ -79,13 +79,18 @@ pub fn did_something(data: &Data) -> bool {
     data.iter().any(|(k, v)| k != "skipped" && truthy(v))
 }
 
+/// A link that is cut does not open, so it stays whole.
+fn detail(text: &str) -> String {
+    if crate::rx!(r"^https?://\S+$").is_match(text) { text.into() } else { short(text, 80) }
+}
+
 /// The results as plain text, for scheduled runs, button runs and when the LLM is not available.
 pub fn render(data: &Data) -> String {
     let limit = 10;
     let mut lines = Vec::new();
     let found = items(data);
     for item in found.iter().take(limit) {
-        let details = DETAIL.iter().filter_map(|k| item.get(*k)).filter(|v| truthy(v)).take(2).map(|v| short(&plain(v), 80));
+        let details = DETAIL.iter().filter_map(|k| item.get(*k)).filter(|v| truthy(v)).take(2).map(|v| detail(&plain(v)));
         lines.push(std::iter::once(format!("• {}", title(item))).chain(details).collect::<Vec<_>>().join(" — "));
         for (k, v) in item.get("llm").and_then(Value::as_object).into_iter().flatten() {
             if k != "ok" && k != "reason" && truthy(v) {

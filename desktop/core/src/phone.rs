@@ -611,7 +611,8 @@ fn words(m: &Message, bot: &Bot) -> (String, Option<Value>) {
             let plan = m.data.get("plan").and_then(|p| serde_json::from_value::<Plan>(p.clone()).ok()).unwrap_or_default();
             let hosts: Vec<&str> = m.data.get("hosts").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
             let button = json!({"inline_keyboard": [[{"text": "Confirm", "callback_data": format!("yes:{}:{}", bot.id, m.seq)}]]});
-            (plan_words(&plan, &hosts), (bot.status == Status::AwaitingConfirm).then_some(button))
+            let more = if m.data.get("change") == Some(&json!(true)) { "\nUntil you confirm, the bot works as before. Write “cancel” to leave it like that." } else { "" };
+            (plan_words(&plan, &hosts) + more, (bot.status == Status::AwaitingConfirm).then_some(button))
         }
         Kind::Access => {
             let names: Vec<&str> = m.data.get("needs").and_then(Value::as_array).into_iter().flatten().filter_map(|n| n["label"].as_str()).collect();
@@ -700,7 +701,10 @@ fn html(text: &str) -> String {
                 return format!("<code>{}</code>", t.trim_matches('`'));
             }
             let t = crate::rx!(r"\*\*([^*]+)\*\*").replace_all(t, "<b>$1</b>");
-            crate::rx!(r"\[([^\]\[]+)\]\((https://[^\s()]+)\)").replace_all(&t, "<a href=\"$2\">$1</a>").into_owned()
+            crate::rx!(r"\[([^\]\[]+)\]\((https://[^\s()]+)\)|(https://)(?:www\.)?([^\s/()]+)(/[^\s()]{60,})").replace_all(&t, |c: &regex::Captures| match c.get(1) {
+                Some(title) => format!("<a href=\"{}\">{}</a>", &c[2], title.as_str()),
+                None => format!("<a href=\"{}\">{}</a>", &c[0], &c[4]), // a long link fills the screen of a phone
+            }).into_owned()
         }).collect();
         out.push(parts.concat());
     }
@@ -717,6 +721,8 @@ mod tests {
     #[test]
     fn markdown_becomes_what_telegram_shows() {
         assert_eq!(html("## Top <b>\n- **Rust** & [2.0](https://x.example/a?b=1&c=2)\n* `a<b **c**`"), "<b>Top &lt;b&gt;</b>\n• <b>Rust</b> &amp; <a href=\"https://x.example/a?b=1&amp;c=2\">2.0</a>\n• <code>a&lt;b **c**</code>");
+        let long = format!("https://news.example/{}", "a1".repeat(40));
+        assert_eq!(html(&format!("• One — {long}\nhttps://x.example/1")), format!("• One — <a href=\"{long}\">news.example</a>\nhttps://x.example/1"));
         assert_eq!(html("```js\nlet a = \"**1**\";\n```\nend"), "<pre>let a = &quot;**1**&quot;;</pre>\nend");
         assert_eq!(html("[x](javascript:1) \"><script>"), "[x](javascript:1) &quot;&gt;&lt;script&gt;");
     }

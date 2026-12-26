@@ -194,6 +194,37 @@ pub fn find_json(text: &str, by_line: bool) -> (Vec<Value>, Option<String>) {
     (found, error)
 }
 
+/// The first JSON object of a reply with the closing brackets that small models forget or write twice. "" when it is not
+/// clear what belongs together, because then a part of the answer would get lost.
+pub fn balanced(text: &str) -> String {
+    let Some(start) = next_start(text, 0) else { return String::new() };
+    let text = &text[start..];
+    let (mut out, mut open, mut at): (String, Vec<char>, usize) = (String::new(), vec![], 0);
+    for m in rx!(&format!(r"(?s){STRING}|[{{}}\[\]]")).find_iter(text) {
+        out += &text[at..m.start()];
+        at = m.end();
+        match m.as_str() {
+            "{" => open.push('}'),
+            "[" => open.push(']'),
+            close @ ("}" | "]") => {
+                let Some(depth) = open.iter().rposition(|c| close.starts_with(*c)) else { continue }; // it closes nothing
+                while open.len() > depth + 1 {
+                    out.extend(open.pop());
+                }
+                open.pop();
+            }
+            _ => {}
+        }
+        out += m.as_str();
+        if open.is_empty() {
+            return if text[at..].contains(['"', '{', '[']) { String::new() } else { out };
+        }
+    }
+    out += text[at..].trim_end();
+    out.extend(open.into_iter().rev());
+    out
+}
+
 // ---------- web pages ----------
 const BLOCK: &[&str] = &["p", "div", "br", "tr", "li", "ul", "ol", "table", "h1", "h2", "h3", "h4", "h5", "h6", "section", "article",
     "header", "footer", "pre", "hr", "title"];
@@ -285,4 +316,18 @@ pub fn unescape(text: &str) -> String {
         };
         known.to_string()
     }).into_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn brackets_are_put_right_only_when_it_is_clear() {
+        assert_eq!(balanced(r#"Here: {"a": {"b": ["x]", "y"]}"#), r#"{"a": {"b": ["x]", "y"]}}"#);
+        assert_eq!(balanced(r#"{"a": ["x", "y"}"#), r#"{"a": ["x", "y"]}"#);
+        assert_eq!(balanced(r#"{"a": ["x"]]} thanks"#), r#"{"a": ["x"]}"#);
+        assert_eq!(balanced(r#"{"a": {"b": 1}}, "c": {"d": 2}}"#), "", "c would be lost");
+        assert_eq!(balanced("no json"), "");
+    }
 }

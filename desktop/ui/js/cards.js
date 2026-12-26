@@ -37,7 +37,7 @@ export function scheduleEditor(plan, rows) {
 }
 
 export function planCard(m, live, id, after) {
-  const { plan, keys = [], hosts = [] } = m.data;
+  const { plan, keys = [], hosts = [], change = false } = m.data;
   const actions = plan.actions.map((a) => h("div", { class: "does" }, h("b", {}, inShort(a.description)), h("ol", {}, a.steps.map(stepRow))));
   if (!live) {
     return h("details", { class: "steps" }, h("summary", {}, icon("chevron", 13), `Plan with ${plural(plan.actions.length, "action")}`), h("div", { class: "card", style: "margin-top:8px;color:var(--text)" }, h("section", {}, h("p", { class: "lead" }, plan.summary)), h("section", {}, actions),
@@ -51,7 +51,7 @@ export function planCard(m, live, id, after) {
     return { n, input, element: h("div", { class: "row" }, h("label", {}, n.label), h("div", {}, h("div", { class: "line" }, input, browse), h("div", { class: "note" }, n.why, n.kind === "folder" ? (n.access === "write" ? " It may change files there." : " It only reads there.") : ""))) };
   });
   const said = h("span", { class: "said bad" });
-  const confirm = busyButton("Build it", async () => {
+  const confirm = busyButton(change ? "Change it" : "Build it", async () => {
     said.textContent = "";
     try {
       await call("confirm", { id, values: Object.fromEntries(inputs.map(({ n, input }) => [n.key, input.type === "checkbox" ? input.checked : input.value.trim()])), schedules: times.value() });
@@ -66,7 +66,7 @@ export function planCard(m, live, id, after) {
     keys.length || hosts.length ? h("section", {}, h("h3", {}, "Access"), keys.map((k) => h("div", { class: "row" }, h("span", {}, k.label), h("span", { class: "note" }, k.set ? "you already added this key" : "I will ask for this key in the next step"))),
       hosts.length ? h("div", { class: "row" }, h("span", {}, "Websites"), h("div", { class: "hosts" }, hosts.map((x) => h("span", {}, x)))) : null) : null,
     plan.assumptions.length ? h("section", {}, h("h3", {}, "I assumed"), h("ul", { class: "plain" }, plan.assumptions.map((a) => h("li", {}, a)))) : null,
-    h("section", { class: "foot" }, confirm, h("span", { class: "note" }, "or write below what should be different"), said));
+    h("section", { class: "foot" }, confirm, change ? busyButton("Keep it as it was", async () => { try { await call("send", { id, text: "cancel" }); after(); } catch (e) { said.textContent = e.message; } }, { class: "btn quiet" }) : null, h("span", { class: "note" }, "or write below what should be different"), said));
 }
 
 export function accessCard(m, live, id, after) {

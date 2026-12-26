@@ -9,12 +9,13 @@ use serde_json::{json, Map, Value};
 use crate::app::Harness;
 use crate::budget::{self, Sizes, OVERHEAD};
 use crate::catalogue::{read_list, Catalogue, ModelInfo, Provider, CUSTOM, LMSTUDIO, OLLAMA};
+use crate::codes::Codes;
 use crate::home::scope;
 use crate::net::Request;
 use crate::rx;
 use crate::schema;
 use crate::settings::ModelChoice;
-use crate::text::{dumps, estimate_tokens, final_text, find_json, first, fit, head, is_empty, largest};
+use crate::text::{balanced, dumps, estimate_tokens, final_text, find_json, first, fit, head, is_empty, largest};
 use crate::wire::{assistant, per_minute, system, user, Ask, LlmError, Msg, Reading, Style, Target, Think, Why};
 
 /// map_items: tokens to expect in the reply.
@@ -251,7 +252,11 @@ impl Harness {
             let messages: Vec<Msg> = asked.iter().chain(&correction).cloned().collect();
             let reply = self.send(t, &messages, o.purpose, think, limit, 0.2, strict.as_ref(), json!({}))?;
             let text = if reply.text.is_empty() { &reply.thinking } else { &reply.text };
-            let (found, syntax) = find_json(text, false);
+            let (mut found, syntax) = find_json(text, false);
+            if found.is_empty() && !reply.cut { // with a bracket too many or too few. Only when that gives what was asked for
+                found = find_json(&balanced(text), false).0;
+                found.retain(|v| schema::known(shape, v));
+            }
             let mut last = None;
             for value in found.into_iter().rev() {
                 match read(value) {
@@ -294,8 +299,9 @@ impl Harness {
             .replace("%TASK%", instructions);
         let intro = if context.is_empty() { String::new() } else { format!("Context: {}\n\n", fit(context, s.map_input / 4)) };
         let room = s.map_input.saturating_sub(estimate_tokens(&rules) + estimate_tokens(&intro)).max(1000);
+        let codes = Codes::default();
         let todo: Vec<Item> = items.iter().enumerate().map(|(n, item)| {
-            let (text, cut) = render(item, room - 50);
+            let (text, cut) = render(&codes.hide_in(item), room - 50);
             Item { number: (n + 1).to_string(), source: item, text, cut }
         }).collect();
         let out_each = OUT_PER_ITEM + OUT_PER_FIELD * fields.len();
@@ -323,7 +329,7 @@ impl Harness {
                 r["reason"] = format!("{} (The item was too long, so the model read only the start of it.)", r["reason"].as_str().unwrap_or("")).trim().into();
             }
             let mut item = i.source.clone();
-            item["llm"] = r;
+            item["llm"] = codes.show_in(&r);
             item
         }).collect())
     }

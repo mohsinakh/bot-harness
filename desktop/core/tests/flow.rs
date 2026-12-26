@@ -95,6 +95,8 @@ fn builder_llm(system: &str, text: &str, plan: &Value) -> Option<String> {
         json!({"ok": true, "problems": []}).to_string()
     } else if starts("A small fast model") {
         lessons(&[("show_stories", STORIES), ("save_stories", &["save the stories", "save them as files", "write stories to my notes", "store the stories", "save stories to disk", "put stories in my folder", "keep these as files", "save rust stories", "export stories to files", "save to notes", "store in notes folder", "save it"])])
+    } else if starts("A bot has these actions") {
+        json!({"requests": []}).to_string()
     } else if starts("You process a list of items") {
         text.lines().filter_map(|l| l.strip_prefix("<item id=\"")).map(|l| {
             let (n, rest) = l.split_once('"').unwrap();
@@ -400,4 +402,113 @@ fn a_change_to_the_bots_own_notes_needs_the_llm_as_well() {
         let (label, sure, checked, done, all) = say(text);
         assert_eq!((label.as_str(), sure, checked, done.as_str()), (action, true, false, action), "{all}");
     }
+}
+
+/// The user wants something else from a bot that is ready. Nothing changes before they confirm, and "cancel" undoes it all.
+#[test]
+fn a_finished_bot_is_changed_by_chat() {
+    let net = Fake::new();
+    stories(&net);
+    let mut plan = stories_plan("/x");
+    (plan["needs"], plan["actions"]) = (json!([]), json!([plan["actions"][0].clone()]));
+    let mut other = plan.clone();
+    other["summary"] = "Shows stories about Rust.".into();
+    other["schedules"][0]["daily_at"] = "09:00".into();
+    other["actions"][0]["steps"].as_array_mut().unwrap().push(json!({"kind": "llm", "instructions": "ok if it is about Rust", "output_fields": {"why": "one sentence"}}));
+    let down = Arc::new(Mutex::new(false));
+    let broken = down.clone();
+    llm(&net, move |system, text| {
+        if text.contains("USER_MESSAGE") {
+            assert!(text.contains("always only the rust ones") && text.contains("In other words: Show only stories about Rust"), "{text}");
+            return if *broken.lock().unwrap() { "no".into() } else { json!({"reply": "It now keeps to Rust.", "plan": other}).to_string() };
+        }
+        if system.starts_with("You write one small") { return FETCH.replace("ctx.settings.limit", "5"); }
+        if system.contains("a bot on the user's own computer") { return "CHANGE: Show only stories about Rust".into(); }
+        if system.starts_with("Pick the one option") { return json!({"option": "llm_answer"}).to_string(); }
+        if system.contains("just ran for the user") { return "Here they are.".into(); }
+        builder_llm(system, text, &plan).unwrap()
+    });
+    let app = app(&net);
+    let id = app.call("create", json!({"purpose": "show me the top stories"})).unwrap()["id"].as_str().unwrap().to_string();
+    wait(&app, &id);
+    app.call("confirm", json!({"id": id})).unwrap();
+    let r = wait(&app, &id);
+    assert_eq!(r["status"], "ready", "{}", texts(&r));
+    let say = |text: &str| { app.call("send", json!({"id": id, "text": text})).unwrap(); wait(&app, &id) };
+    let time = || app.call("bot", json!({"id": id})).unwrap()["plan"]["schedules"][0]["daily_at"].as_str().unwrap().to_string();
+    let works = || app.harness().as_it_works(app.harness().home.load_bot(&id).unwrap());
+
+    // A plan to confirm. Until then its schedule runs as before.
+    let r = say("from now on always only the rust ones");
+    assert_eq!((r["status"].as_str(), last(&r)["data"]["change"].as_bool()), (Some("awaiting_confirm"), Some(true)), "{}", texts(&r));
+    assert_eq!((works().status, works().plan.unwrap().schedules[0].daily_at.as_deref()), (harness::models::Status::Ready, Some("08:00")));
+    let r = say("cancel");
+    assert_eq!((r["status"].as_str(), time().as_str()), (Some("ready"), "08:00"), "{}", texts(&r));
+    assert!(last(&say("top stories please"))["text"].as_str().unwrap().contains("Here they are"));
+
+    // No plan came out of it: it goes on as before, not as a failed bot.
+    *down.lock().unwrap() = true;
+    let r = say("from now on always only the rust ones");
+    assert_eq!((r["status"].as_str(), time().as_str()), (Some("ready"), "08:00"), "{}", texts(&r));
+    assert!(last(&r)["text"].as_str().unwrap().contains("so I work as before"), "{}", texts(&r));
+
+    // Confirmed. The actions are the same, so nothing has to be learned again from the LLM.
+    *down.lock().unwrap() = false;
+    say("from now on always only the rust ones");
+    let asked = net.seen.lock().unwrap().len();
+    app.call("confirm", json!({"id": id})).unwrap();
+    let r = wait(&app, &id);
+    assert_eq!((r["status"].as_str(), time().as_str()), (Some("ready"), "09:00"), "{}", texts(&r));
+    assert!(!net.seen.lock().unwrap()[asked..].iter().any(|r| r.url.ends_with("/chat/completions") && r.json().to_string().contains("A small fast model")));
+    app.call("run", json!({"id": id, "action": "show_stories"})).unwrap();
+    let text = last(&wait(&app, &id))["text"].as_str().unwrap().to_string();
+    assert!(text.contains("Rust 2.0") && text.contains("Left out 1: Cats"), "{text}");
+    assert!(!app.harness().home.bot_dir(&id).unwrap().join("scripts_before").exists());
+}
+
+const CODE: &str = "CBMiekFVX3lxTFAweFN5Qk1oUEYwYXFmaUJjMUdFSHVrWkFNWWprc1pmbnJPeldrMGpVbmpBbWl1VU5yYmZ1";
+
+/// Links reach the user whole, and the LLM never sees their unreadable part. Requests under llm_answer are taken out, and
+/// an answer that lacks a bracket is no reason to ask again.
+#[test]
+fn links_stay_whole_and_the_llm_is_asked_once() {
+    let net = Fake::new();
+    let link = format!("https://stories.example.com/read/{CODE}?oc=5");
+    net.at("https://stories.example.com/top", reply(200, &json!([{"id": CODE, "title": "Rust 2.0", "link": link}])));
+    let mut plan = stories_plan("/x");
+    (plan["needs"], plan["actions"]) = (json!([]), json!([plan["actions"][0].clone()]));
+    llm(&net, move |system, text| {
+        if system.starts_with("You write one small") {
+            return "```js\nfunction run(ctx, args, data) {\n  return {items: ctx.http.get('https://stories.example.com/top').check().json()};\n}\n```".into();
+        }
+        if system.starts_with("A bot has these actions") {
+            let line = text.lines().find(|l| l.contains("could you pull up the stories for me")).unwrap_or_else(|| panic!("{text}"));
+            return json!({"requests": [line.split(' ').next().unwrap().parse::<u32>().unwrap()]}).to_string();
+        }
+        if system.starts_with("A small fast model reads each message a user sends to a bot and picks one option. It learned") {
+            let whole = json!({"examples": {"llm_answer": {"near": ["could you pull up the stories for me", "who writes these stories"]}, "show_stories": {"short": ["stories now"]}}}).to_string();
+            return whole[..whole.len() - 1].into();
+        }
+        if system.contains("just ran for the user") {
+            assert!(!text.contains(CODE) && text.contains("https://stories.example.com/read/~c1?oc=5"), "{text}");
+            return "- [Rust 2.0](https://stories.example.com/read/~c1?oc=5)".into();
+        }
+        builder_llm(system, text, &plan).unwrap()
+    });
+    let app = app(&net);
+    let id = app.call("create", json!({"purpose": "show me the top stories"})).unwrap()["id"].as_str().unwrap().to_string();
+    wait(&app, &id);
+    app.call("confirm", json!({"id": id})).unwrap();
+    let r = wait(&app, &id);
+    assert_eq!(r["status"], "ready", "{}", texts(&r));
+    let more = net.seen.lock().unwrap().iter().filter(|r| r.url.ends_with("/chat/completions") && r.json()["messages"][0]["content"].as_str().unwrap().contains("It learned from example messages")).count();
+    assert_eq!(more, 1);
+    let examples = app.harness().home.load_bot(&id).unwrap().router.unwrap().examples;
+    let has = |t: &str| examples.iter().any(|e| e.text == t);
+    assert!(!has("could you pull up the stories for me") && has("who writes these stories") && has("stories now"));
+
+    app.call("send", json!({"id": id, "text": "top stories please"})).unwrap();
+    assert_eq!(last(&wait(&app, &id))["text"], format!("- [Rust 2.0]({link})"));
+    app.call("run", json!({"id": id, "action": "show_stories"})).unwrap(); // the plain list, as after a scheduled run
+    assert!(last(&wait(&app, &id))["text"].as_str().unwrap().contains(&link));
 }

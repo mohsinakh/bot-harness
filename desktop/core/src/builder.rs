@@ -13,11 +13,11 @@ use sha2::{Digest, Sha256};
 
 use crate::app::Harness;
 use crate::check;
-use crate::engine::{error_kind, needs_connection, when, Trigger};
+use crate::engine::{error_kind, is_cancel, needs_connection, when, Trigger};
 use crate::home::{atomic, with_scope, Scope as On};
 use crate::llm::{opts, Answer, Shape, CUT_OFF};
-use crate::models::{Action, Bot, Kind, Need, NeedKind, Plan, Role, RunResult, ScriptStep, Status, LLM_ANSWER};
-use crate::plan::{all_hosts, clean_examples, is_done, is_retry, is_yes, looks_like_secret, router_spec, unasked_files, unused_settings, values_for_test, without_timing, Doubt, Draft, Lessons, Revision, Scope, Verdict};
+use crate::models::{Action, Bot, Kind, Need, NeedKind, Plan, Role, RouterSpec, RunResult, ScriptStep, Status, LLM_ANSWER};
+use crate::plan::{all_hosts, clean_examples, gist, is_done, is_retry, is_yes, looks_like_secret, router_spec, unasked_files, unused_settings, values_for_test, without_timing, Doubt, Draft, Lessons, Revision, Scope, Verdict};
 use crate::prompts::{without_note, Prompts};
 use crate::results;
 use crate::rx;
@@ -57,7 +57,21 @@ struct Setup {
     written: BTreeMap<String, String>,
     /// "check file.js" and "run file.js" to the repairs used.
     fixes: BTreeMap<String, usize>,
+    /// How a finished bot was before the change that is being made. Gone once the changed bot is ready.
+    before: Option<Before>,
 }
+
+/// Its scripts are in the folder scripts_before.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+struct Before {
+    plan: Plan,
+    router: Option<RouterSpec>,
+    test_args: BTreeMap<String, Map<String, Value>>,
+    written: BTreeMap<String, String>,
+    talk: Vec<(String, String)>,
+}
+const SCRIPTS_BEFORE: &str = "scripts_before";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -133,6 +147,9 @@ impl Harness {
         if looks_like_secret(text) {
             return self.warn_secret(bot);
         }
+        if bot.status != Status::Ready && is_cancel(text) && self.undo_change(bot) {
+            return self.say(bot, Kind::Text, "Okay, I left the bot as it was.", json!({}));
+        }
         match bot.status {
             Status::Failed if is_yes(text) || is_retry(text) => self.retry_setup(bot),
             Status::Scoping => self.scope_answer(bot, text),
@@ -146,6 +163,71 @@ impl Harness {
             }
             _ => self.say(bot, Kind::Text, "I am still setting this bot up. I will write here as soon as it is ready.", json!({})),
         }
+    }
+
+    // ---------- changing a finished bot ----------
+    /// Plans what the user wants to be different. Until they confirm the new plan, the bot works as before.
+    pub fn change_bot(&self, bot: &mut Bot, change: &str) {
+        let Some(plan) = bot.plan.clone().filter(|_| bot.status == Status::Ready) else { return };
+        let mut s = self.setup(bot);
+        if let Err(e) = self.copy_scripts(bot, "scripts", SCRIPTS_BEFORE) {
+            return self.say(bot, Kind::Error, &format!("I could not start that change: {e}"), json!({}));
+        }
+        s.before = Some(Before { plan, router: bot.router.clone(), test_args: s.test_args.clone(), written: s.written.clone(), talk: s.talk.clone() });
+        s.fixes.clear();
+        (s.change, s.back) = (change.into(), Status::Ready);
+        self.phases(bot, Phase::Revise, Some(s));
+    }
+
+    /// Everything as it was before the change. False when there is none.
+    pub fn undo_change(&self, bot: &mut Bot) -> bool {
+        let mut s = self.setup(bot);
+        if !self.put_back(bot, &mut s) {
+            return false;
+        }
+        self.keep_setup(bot, &s);
+        true
+    }
+
+    fn put_back(&self, bot: &mut Bot, s: &mut Setup) -> bool {
+        let Some(old) = s.before.clone() else { return false };
+        if self.copy_scripts(bot, SCRIPTS_BEFORE, "scripts").is_err() {
+            return false;
+        }
+        (bot.plan, bot.router) = (Some(old.plan), old.router);
+        (s.test_args, s.written, s.talk) = (old.test_args, old.written, old.talk);
+        (s.phase, s.before) = (None, None);
+        s.fixes.clear();
+        self.home.log("setup.undo", json!({}));
+        if let Some(Err(e)) = bot.router.clone().filter(|r| self.router_is_old(&bot.id, r)).map(|r| self.train_router(&bot.id, r)) { // the file with what it learned may be the new one
+            self.home.log("error", json!({"where": "setup.undo", "error": e}));
+        }
+        self.set_status(bot, Status::Ready, "");
+        true
+    }
+
+    fn copy_scripts(&self, bot: &Bot, from: &str, to: &str) -> std::io::Result<()> {
+        let dir = self.home.bot_dir(&bot.id).map_err(std::io::Error::other)?;
+        let (from, to) = (dir.join(from), dir.join(to));
+        std::fs::create_dir_all(&from)?;
+        if to.exists() {
+            std::fs::remove_dir_all(&to)?;
+        }
+        std::fs::create_dir_all(&to)?;
+        for file in std::fs::read_dir(&from)?.flatten().filter(|f| f.path().is_file()) {
+            std::fs::copy(file.path(), to.join(file.file_name()))?;
+        }
+        Ok(())
+    }
+
+    /// For the schedules: a bot whose change is only planned so far goes on with its old plan. Its scripts are untouched then.
+    pub fn as_it_works(&self, mut bot: Bot) -> Bot {
+        if matches!(bot.status, Status::Scoping | Status::AwaitingConfirm | Status::AwaitingAccess) {
+            if let Some(old) = self.setup(&bot).before {
+                (bot.plan, bot.router, bot.status) = (Some(old.plan), old.router, Status::Ready);
+            }
+        }
+        bot
     }
 
     pub fn confirm_plan(&self, bot: &mut Bot, values: &Map<String, Value>, schedules: Option<&Value>) {
@@ -219,7 +301,7 @@ impl Harness {
                     Phase::Access => self.access_phase(bot),
                     Phase::Build => self.build_phase(bot, &mut s),
                     Phase::Verify => self.verify_phase(bot, &mut s),
-                    Phase::Train => self.train_phase(bot),
+                    Phase::Train => self.train_phase(bot, &mut s),
                 }?;
             }
             Ok(())
@@ -233,6 +315,9 @@ impl Harness {
                 let rows: Vec<Value> = needs.iter().map(|n| self.need_row(n, "wrong")).collect();
                 self.say(bot, if rows.is_empty() { Kind::Text } else { Kind::Access }, &format!("{why}\n\nFix that, then say “done” and I will go on."), json!({"needs": rows}));
             }
+            // Nothing but a plan was asked for, so the bot simply goes on as before.
+            Err(Stop::Llm(LlmError { message: why, .. }) | Stop::Failed(why, ..)) if s.phase == Some(Phase::Revise) && s.back == Status::Ready && self.put_back(bot, &mut s) =>
+                self.say(bot, Kind::Error, &format!("I could not plan that change, so I work as before. {why}"), json!({})),
             Err(Stop::Llm(e)) => self.setup_failed(bot, &s, &e.message, "", needs_connection(&e.why)),
             Err(Stop::Failed(why, detail, resume)) => {
                 s.phase = resume.or(s.phase);
@@ -246,7 +331,8 @@ impl Harness {
         self.set_status(bot, Status::Failed, reason);
         self.home.log("setup.failed", json!({"phase": s.phase, "reason": reason, "detail": detail}));
         let skip = detail.chars().count().saturating_sub(4000);
-        self.say(bot, Kind::Error, reason, json!({"phase": s.phase, "detail": detail.chars().skip(skip).collect::<String>(), "connect": connect}));
+        let reason = if s.before.is_some() { format!("{reason}\n\nSay “cancel” to go back to how the bot was before.") } else { reason.into() };
+        self.say(bot, Kind::Error, &reason, json!({"phase": s.phase, "detail": detail.chars().skip(skip).collect::<String>(), "connect": connect}));
     }
 
     pub fn set_status(&self, bot: &mut Bot, status: Status, detail: &str) {
@@ -360,6 +446,7 @@ impl Harness {
         bot.plan = Some(draft.plan);
         bot.router = None;
         s.test_args = draft.test_args;
+        self.keep_setup(bot, s);
         self.post_plan(bot);
     }
 
@@ -368,8 +455,10 @@ impl Harness {
         let Some(plan) = bot.plan.clone() else { return };
         self.set_status(bot, Status::AwaitingConfirm, "Waiting for you to confirm the plan");
         let keys: Vec<Value> = plan.needs_of(NeedKind::Secret).map(|n| self.need_row(n, "")).collect();
-        self.say(bot, Kind::Plan, &format!("{}\n\nThis is the plan. Change what you like on the card and confirm it, or just tell me what to change.", plan.summary),
-            json!({"plan": plan, "keys": keys, "hosts": all_hosts(self, &plan)}));
+        let change = self.setup(bot).before.is_some();
+        let more = if change { " Until then the bot works as before. Say “cancel” to leave it like that." } else { "" };
+        self.say(bot, Kind::Plan, &format!("{}\n\nThis is the plan. Change what you like on the card and confirm it, or just tell me what to change.{more}", plan.summary),
+            json!({"plan": plan, "keys": keys, "hosts": all_hosts(self, &plan), "change": change}));
     }
 
     fn plan_phase(&self, bot: &mut Bot, s: &mut Setup) -> Next {
@@ -399,6 +488,9 @@ impl Harness {
             Some(draft) => {
                 s.talk.push((String::new(), s.change.clone()));
                 self.take_plan(bot, s, draft);
+            }
+            None if s.back == Status::Ready => {
+                self.put_back(bot, s);
             }
             None if s.back == Status::AwaitingAccess => self.set_status(bot, Status::AwaitingAccess, "Waiting for you to add the missing access"),
             None => self.set_status(bot, Status::AwaitingConfirm, "Waiting for you to confirm the plan"),
@@ -652,11 +744,15 @@ impl Harness {
     }
 
     // ---------- 6. learning ----------
-    fn train_phase(&self, bot: &mut Bot) -> Next {
+    fn train_phase(&self, bot: &mut Bot, s: &mut Setup) -> Next {
         let Some(plan) = bot.plan.clone() else { return Ok(Some(Phase::Scope)) };
         self.progress(bot, "train", "Learning which message needs which action", json!({}));
         if bot.router.is_none() {
-            bot.router = Some(router_spec(&plan, &self.lessons(bot, &plan)?));
+            // The same actions as before the change need no new examples.
+            let what = |p: &Plan| -> Vec<Value> { p.actions.iter().map(|a| json!([a.name, a.description, a.args])).collect() };
+            let known = s.before.as_ref().filter(|b| what(&b.plan) == what(&plan)).and_then(|b| b.router.clone());
+            let spec = match known { Some(r) => r, None => router_spec(&plan, &self.lessons(bot, &plan)?) };
+            bot.router = Some(self.sift(&plan, spec));
             let _ = self.home.save_bot(bot); // a crash in the training does not cost this call again
         }
         let spec = self.train_router(&bot.id, bot.router.clone().unwrap_or_default())?;
@@ -664,9 +760,38 @@ impl Harness {
         let line = router_line(&spec.report);
         bot.router = Some(spec);
         self.say(bot, Kind::Text, &line, json!({}));
+        if s.before.take().is_some() {
+            let _ = self.home.bot_dir(&bot.id).map(|d| std::fs::remove_dir_all(d.join(SCRIPTS_BEFORE)));
+        }
         self.set_status(bot, Status::Ready, "");
         self.say(bot, Kind::Text, &ready_text(bot, &plan), json!({"ready": true}));
         Ok(None)
+    }
+
+    /// The LLM that wrote the examples sometimes puts a plain request for an action under llm_answer, and then every such
+    /// message needs the LLM for good. So those that share words with an action's examples get one second look, all at
+    /// once. In doubt an example stays. Without an answer all stay.
+    fn sift(&self, plan: &Plan, mut spec: RouterSpec) -> RouterSpec {
+        const MOST: usize = 40;
+        let words: HashSet<String> = spec.examples.iter().filter(|e| e.label != LLM_ANSWER).flat_map(|e| gist(&e.text)).collect();
+        let close: Vec<String> = spec.examples.iter().filter(|e| e.label == LLM_ANSWER && gist(&e.text).iter().any(|w| words.contains(w))).map(|e| e.text.clone()).take(MOST).collect();
+        if close.is_empty() {
+            return spec;
+        }
+        let shape = json!({"type": "object", "properties": {"requests": {"type": "array", "items": {"type": "integer"}}}, "required": ["requests"]});
+        let wrong: HashSet<&String> = match self.json_value(&Prompts { h: self }.sift(plan, &close), &shape, opts("setup.sift").max(500)) {
+            Ok(v) => v["requests"].as_array().into_iter().flatten().filter_map(|n| close.get((n.as_u64()? as usize).checked_sub(1)?)).collect(),
+            Err(e) => {
+                self.home.log("error", json!({"where": "setup.sift", "error": e.message}));
+                return spec;
+            }
+        };
+        let left = spec.examples.iter().filter(|e| e.label == LLM_ANSWER).count() - wrong.len();
+        self.home.log("setup.sift", json!({"looked_at": close.len(), "wrong": wrong}));
+        if left >= FEW_EXAMPLES {
+            spec.examples.retain(|e| e.label != LLM_ANSWER || !wrong.contains(&e.text));
+        }
+        spec
     }
 
     fn lessons(&self, bot: &Bot, plan: &Plan) -> Answer<Lessons> {
