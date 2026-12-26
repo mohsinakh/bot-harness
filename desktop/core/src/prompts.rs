@@ -123,9 +123,10 @@ The user read this plan and wrote:
 {}
 
 Answer with {{"reply": "...", "plan": {{...}} or null}}.
-- If the user wants something changed: plan is the COMPLETE plan with that change and nothing else changed, and reply says in one sentence what you changed.
+- If the user wants something changed: plan is the COMPLETE plan with that change and nothing else changed, its summary says what the bot does after the change, and reply says in one sentence what you changed in the plan, nothing else: no action has run.
 - If the user only asks a question: plan is null and reply answers it in one to three plain sentences.
 - If the change is impossible for a script: plan is null, and reply says so and names the closest thing that works.
+- Never plan an action that does nothing. If the bot would have nothing left to do: plan is null, and reply says that the user can switch off its schedule or delete the bot in the app.
 reply is in the user's language."#, self.block("REQUEST", request, 6000), self.data("CURRENT_PLAN", current, 14_000), self.block("USER_MESSAGE", change, 6000));
         if let Some(last) = last {
             text += &format!("\n{}", self.data("YOUR_LAST_ANSWER", last, 14_000));
@@ -376,7 +377,7 @@ How a bot works:
 Rules:
 1. As few actions as possible, usually 1 to 3. As few steps as possible, usually 1 to 3. Looking at something and saving or changing it are two actions: when the user only asks to see something, nothing is written.
 2. Look at the ready actions first. If one gives what is needed, use it: {"kind": "use", "action": "hackernews.search", "with": {"query": "$topic", "days": 1}}. with holds fixed values, "$name" for an arg of this action and "$settings.key" for a setting. Plan a script only for what no ready action does, or to remember, filter or compute. A script may follow a use step.
-3. Use an llm step only where text must be written or judged. What can be computed is never an llm step, a script does it: sorting, counting, comparing numbers, dates, weekdays, whether a day makes a long weekend, fixed wording. It looks at one item at a time, so the step before it returns at most 30 items. For ONE text about everything together, the script before it returns a single item that holds all the texts.
+3. Use an llm step only where text must be written or judged. What can be computed is never an llm step, a script does it: sorting, counting, comparing numbers, dates, weekdays, whether a day makes a long weekend, fixed wording. It looks at one item at a time, so the step before it returns at most 30 items. For ONE text about everything together, the script before it returns a single item that holds all the texts. It knows only the fields that the step before gives and cannot open a link. So a summary of an article, a page or a mail needs a step before it that gives the text itself: a title, a link and a source are not enough. If no ready action and no public source that you are sure about gives that text, plan no summary and say so.
 4. What something is about, or how good it is, is a judgement: use an llm step. If a script filters by words, purpose says "whole words only" and lists related words too, for AI: AI, LLM, GPT, machine learning. A part of a word is wrong: "ai" is also in "said". A search also finds things that only mention the word, so when the user wants one topic, the llm step after a search sets ok to false for everything that is not really about it.
 5. The first step of every action is a use or script step. Every action name is different, and none is called llm_answer.
 6. effect is "write" if the step creates or changes anything outside the bot (a file, something on a website) or uses ctx.http.post or a tool marked [write]. Otherwise "read". Never read a source and write a result in the same file. Read web data with GET. A write step after an llm step has "only_ok": true. No other step has it.

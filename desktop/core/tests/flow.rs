@@ -419,13 +419,20 @@ fn a_finished_bot_is_changed_by_chat() {
     let broken = down.clone();
     llm(&net, move |system, text| {
         if text.contains("USER_MESSAGE") {
-            assert!(text.contains("always only the rust ones") && text.contains("In other words: Show only stories about Rust"), "{text}");
+            let said = text.contains("always only the rust ones") && text.contains("In other words: Show only stories about Rust");
+            assert!(said || text.contains("every single time") || text.contains("list top stories, always"), "{text}");
             return if *broken.lock().unwrap() { "no".into() } else { json!({"reply": "It now keeps to Rust.", "plan": other}).to_string() };
         }
         if system.starts_with("You write one small") { return FETCH.replace("ctx.settings.limit", "5"); }
         if system.contains("a bot on the user's own computer") { return "CHANGE: Show only stories about Rust".into(); }
-        if system.starts_with("Pick the one option") { return json!({"option": "llm_answer"}).to_string(); }
-        if system.contains("just ran for the user") { return "Here they are.".into(); }
+        if system.starts_with("Pick the one option") {
+            assert!(system.contains("- change_bot: "), "{system}");
+            return json!({"option": if text.contains("rust stories every single time") { "change_bot" } else { "llm_answer" }}).to_string();
+        }
+        if system.contains("just ran for the user") {
+            assert!(system.contains("the one word CHANGE"), "{system}");
+            return if text.contains("list top stories, always") { "CHANGE".into() } else { "Here they are.".into() };
+        }
         builder_llm(system, text, &plan).unwrap()
     });
     let app = app(&net);
@@ -445,6 +452,19 @@ fn a_finished_bot_is_changed_by_chat() {
     let r = say("cancel");
     assert_eq!((r["status"].as_str(), time().as_str()), (Some("ready"), "08:00"), "{}", texts(&r));
     assert!(last(&say("top stories please"))["text"].as_str().unwrap().contains("Here they are"));
+
+    // Nothing to cancel, so nothing happens and nobody is asked.
+    let asked = net.count("https://api.groq.com");
+    assert!(last(&say("Cancel."))["text"].as_str().unwrap().contains("nothing to cancel"));
+    assert_eq!(net.count("https://api.groq.com"), asked);
+
+    // The LLM that chooses the option sees such a wish too, and so does the one that writes the answer when nobody chose before it.
+    for wish in ["please, rust stories every single time", "list top stories, always the rust ones"] {
+        say("top stories please");
+        let r = say(wish);
+        assert_eq!(r["status"], "awaiting_confirm", "{}", texts(&r));
+        assert_eq!(say("cancel")["status"], "ready");
+    }
 
     // No plan came out of it: it goes on as before, not as a failed bot.
     *down.lock().unwrap() = true;

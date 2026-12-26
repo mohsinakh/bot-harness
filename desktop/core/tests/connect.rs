@@ -156,6 +156,25 @@ fn everything_follows_the_window_of_the_chosen_model() {
     assert!(h.sizes().unwrap().request <= 8192, "remembered for the next time");
 }
 
+/// Some models answer with a tool that nobody offered, and the server refuses the answer. One reminder is enough, a second would not help.
+#[test]
+fn a_model_that_calls_a_tool_is_reminded_once() {
+    let net = Fake::new();
+    let h = harness(&net);
+    h.home.set_key("GROQ_API_KEY", Some("test-only-not-a-real-key-123")).unwrap();
+    choose(&h, "groq", "openai/gpt-oss-20b");
+    net.on(|r| r.url.contains("api.groq.com").then(|| {
+        let text = r.json()["messages"].to_string();
+        if text.contains("You have no tools here") && !text.contains("hopeless") { reply(200, &said("RUN: news")) } else {
+            reply(400, &json!({"error": {"message": "Tool choice is none, but model called a tool", "type": "invalid_request_error", "code": "tool_use_failed"}}))
+        }
+    }));
+    assert_eq!(h.chat(&[user("the news")], opts("test")).unwrap(), "RUN: news");
+    let before = net.count("https://api.groq.com");
+    assert!(h.chat(&[user("hopeless")], opts("test")).is_err());
+    assert_eq!(net.count("https://api.groq.com") - before, 2);
+}
+
 #[test]
 fn every_wire_format_is_spoken() {
     let net = Fake::new();

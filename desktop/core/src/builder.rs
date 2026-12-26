@@ -427,7 +427,7 @@ impl Harness {
                     n.value = old.value.clone();
                 }
             }
-            self.complete_plan(draft, said, p.llm_note());
+            self.complete_plan(draft, said, p.llm_note(), before.is_none());
             problems = self.plan_problems(&draft.plan);
             if attempt == 0 {
                 problems.extend(unasked_files(&draft.plan, said));

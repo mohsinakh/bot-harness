@@ -391,8 +391,9 @@ fn approve_setting_hosts(plan: &mut Plan) {
 }
 
 impl Harness {
-    /// Settles in code what needs no judgement. `said`: everything the user wrote about this bot.
-    pub fn complete_plan(&self, d: &mut Draft, said: &str, note: Option<String>) {
+    /// Settles in code what needs no judgement. `said`: everything the user wrote about this bot. `new`: not a change of a plan
+    /// that the user has already seen.
+    pub fn complete_plan(&self, d: &mut Draft, said: &str, note: Option<String>, new: bool) {
         ask_instead_of_guessing(d, said);
         // A folder is named by its key. Plans like to call it a setting, and then no script that follows them works.
         let folders: Vec<String> = d.plan.needs_of(NeedKind::Folder).map(|n| n.key.clone()).collect();
@@ -430,7 +431,7 @@ impl Harness {
         }
         let plan = &mut d.plan;
         // A daily look at the last two days shows everything twice. The plan may still name another period itself.
-        for s in &plan.schedules {
+        for s in plan.schedules.iter().filter(|_| new) {
             let daily = s.daily_at.as_deref().is_some_and(|t| !t.is_empty());
             for step in plan.actions.iter_mut().filter(|a| daily && a.name == s.action).flat_map(|a| &mut a.steps) {
                 if let Step::Use(u) = step {
