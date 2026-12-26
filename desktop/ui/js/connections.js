@@ -199,14 +199,15 @@ function drawPhone(state) {
   if (!page) return;
   phone = state;
   if (phone.owner || !phone.on) pairing = null;
+  if (phone.askers.length) openRows.add("phone");
   const flip = h("input", { type: "checkbox", class: "switch", checked: phone.on, "aria-label": "Turn on Telegram", onchange: () => {
     // Chats leave this computer from then on, so the warning comes first.
     if (flip.checked) { flip.checked = false; openRows.add("phone"); drawPhone(phone); } else phoneCall("phone_on", { on: false });
   } });
-  const [state_, word] = !phone.on ? ["", "off"] : !phone.key.set ? ["untested", "needs a token"] : phone.trouble ? ["fails", "does not work"] : phone.owner ? ["works", "connected"] : ["untested", "no phone yet"];
+  const [state_, word] = !phone.on ? ["", "off"] : !phone.key.set ? ["untested", "needs a token"] : phone.trouble ? ["fails", "does not work"] : phone.owner ? ["works", "connected"] : ["untested", phone.askers.length ? "is this your phone?" : "phone not connected yet"];
   page.groups.phone.replaceChildren(row("phone", { name: "Telegram", about: phone.on && phone.owner ? `Connected to ${phone.owner}${phone.bot ? ` through @${phone.bot}` : ""}` : phone.on ? "Goes through Telegram's servers." : "Off. Once it is on, chats on the phone go through Telegram's servers.", lead: flip, state: state_, word, more: phoneDetails }));
   clearTimeout(looking);
-  if (phone.on && (pairing || phone.owner)) looking = setTimeout(lookAgain, pairing ? 1500 : 5000);
+  if (phone.on && phone.key.set) looking = setTimeout(lookAgain, phone.owner ? 5000 : 1500);
 }
 async function phoneCall(command, input = {}) {
   try { drawPhone(await call(command, input)); } catch (e) { toast(e.message); }
@@ -216,9 +217,10 @@ async function lookAgain() {
   const now = await call("phone").catch(() => null);
   if (!page) return;
   if (pairing && Date.now() > pairing.until) { pairing = null; drawPhone(now ?? phone); return; }
-  if (now && JSON.stringify([now.on, now.owner, now.trouble]) !== JSON.stringify([phone.on, phone.owner, phone.trouble])) drawPhone(now);
-  else looking = setTimeout(lookAgain, pairing ? 1500 : 5000);
+  if (now && changed(now) !== changed(phone)) drawPhone(now);
+  else looking = setTimeout(lookAgain, phone.owner ? 5000 : 1500);
 }
+const changed = (p) => JSON.stringify([p.on, p.owner, p.trouble, p.askers.map((a) => a.id)]);
 function phoneDetails() {
   if (!phone.on) {
     return h("div", { class: "need warn" }, h("b", {}, "This goes through Telegram"),
@@ -236,13 +238,18 @@ function phoneDetails() {
   const remove = button("Remove the token", () => ask(remove, "Remove the Telegram token from this computer? The phone is disconnected too.", "Remove", async () => { await call("key_remove", { name: phone.key.name }); await reload(); }), { class: "btn quiet danger" });
   const other = h("details", {}, h("summary", {}, "Use another token"), h("div", { class: "need", style: "margin-top:8px" }, token, h("div", {}, remove)));
   if (phone.owner) {
-    return [h("div", {}, "Open the chat with the bot in Telegram and write. /bots shows your bots, /new makes one, /stop ends what a bot is doing. Answers to what you write there, and scheduled runs, come to the phone."),
+    return [h("div", {}, "Open the chat with the bot in Telegram and write. Each of your bots has a topic of its own there: what you write in it goes to that bot, and its scheduled results arrive in it. /new makes a bot, /stop ends what one is doing. Without topics, /bots picks who gets your messages."),
       h("div", { class: "note" }, "Everything in that chat goes through Telegram's servers and is not end-to-end encrypted. This computer has to be awake with the app open; Telegram keeps what you write for up to 24 hours."), said, h("div", { class: "acts" }, forget), other];
   }
-  return [h("div", {}, h("b", {}, "2. Connect your phone. "), "Only the phone that opens the link can write to your bots."),
+  const answer = (a, yes) => async () => phoneCall("phone_accept", { id: a.id, yes });
+  if (phone.askers.length) {
+    return [phone.askers.map((a) => h("div", { class: "need warn" }, h("div", {}, h("b", {}, a.name || "Somebody"), ` wrote to @${phone.bot || "your Telegram bot"} ${ago(a.at) === "now" ? "just now" : `${ago(a.at)} ago`}. Is this your phone? Whoever you connect can use all your bots.`),
+      h("div", { class: "acts" }, busyButton("Yes, connect it", answer(a, true), { class: "btn go" }), busyButton("No", answer(a, false), { class: "btn quiet" })))), said, other];
+  }
+  return [h("div", {}, h("b", {}, "2. Connect your phone. "), "The bots do not answer before that. Write anything to ", phone.bot ? h("code", {}, `@${phone.bot}`) : "your new bot", " in Telegram, and confirm here that it was you. Or scan a code."),
     pairing ? h("div", { class: "pair" }, qr(pairing.qr), h("div", { class: "need" }, h("div", {}, "Scan this with the camera of your phone, then press ", h("b", {}, "Start"), " in Telegram."),
       h("div", { class: "note" }, "Or write this to ", h("code", {}, `@${pairing.bot}`), " in Telegram: ", h("code", {}, `/start ${pairing.code}`)), h("div", { class: "note" }, `It works once, for ${pairing.minutes} minutes. Do not show it to anyone.`)))
-      : h("div", {}, busyButton("Show the code to scan", connect, { class: "btn go" })), said, other];
+      : h("div", {}, busyButton("Show the code to scan", connect, { class: "btn" })), said, other];
 }
 /** Dark on white in both themes, with the white border that cameras need. */
 function qr(rows) {

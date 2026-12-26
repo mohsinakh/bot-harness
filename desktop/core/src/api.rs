@@ -31,7 +31,11 @@ const TOO_LONG: usize = 20_000;
 
 /// Kept with a message from the phone, so its answer goes there and the window can say where it came from.
 fn from_where(input: &Value) -> Value {
-    if input["from"] == "phone" { json!({"from": "phone"}) } else { json!({}) }
+    match (&input["from"], input["topic"].as_i64()) {
+        (Value::String(f), Some(topic)) if f == "phone" => json!({"from": f, "topic": topic}),
+        (Value::String(f), None) if f == "phone" => json!({"from": f}),
+        _ => json!({}),
+    }
 }
 
 #[derive(Clone)]
@@ -464,6 +468,10 @@ impl App {
                 Ok(self.phone_state())
             }
             "phone_link" => self.phone_link(),
+            "phone_accept" => {
+                self.phone_accept(&text("id"), input["yes"] == true)?;
+                Ok(self.phone_state())
+            }
             "phone_forget" => {
                 self.phone_forget();
                 Ok(self.phone_state())

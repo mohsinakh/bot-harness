@@ -1,7 +1,7 @@
 //! Chat with the bots from Telegram. Off until the user turns it on, and while it is off nothing goes to Telegram.
 //!
 //! The app asks Telegram for new messages, so nothing on this computer is opened to the internet. One Telegram account may
-//! write: the one that opened the link of the app. Messages go in and out through the same door as the window: the command
+//! write: the one that opened the link of the app, or that the user recognised in the app. Messages go in and out through the same door as the window: the command
 //! `send`, and the chat on disk. Only answers to messages from the phone and scheduled runs go out. A chat that is held in
 //! the window stays on this computer.
 
@@ -62,6 +62,8 @@ struct Chat {
     asked: bool,
     /// It has no answer yet.
     open: bool,
+    /// Where it was asked, so the answer stands there: None is the bot's own topic, 0 is outside of the topics.
+    place: Option<i64>,
 }
 
 struct Code {
@@ -69,11 +71,23 @@ struct Code {
     until: DateTime<Local>,
 }
 
+/// Somebody wrote while no phone was connected. The user says in the app whether that was them.
+#[derive(Clone, Debug, Serialize)]
+struct Asker {
+    id: String,
+    name: String,
+    at: DateTime<Local>,
+    #[serde(skip)]
+    refused: bool,
+}
+const ASKERS: usize = 3;
+
 pub struct Phone {
     saved: Mutex<Saved>,
     /// Counts the starts. A thread that belongs to an older one ends without doing anything.
     turn: AtomicU64,
     code: Mutex<Option<Code>>,
+    askers: Mutex<Vec<Asker>>,
     trouble: Mutex<String>,
     /// This Telegram chat has no topics, so the name of the bot stands above each message.
     flat: AtomicBool,
@@ -93,6 +107,9 @@ struct Refused {
 }
 
 impl Refused {
+    fn no_topic(&self) -> bool {
+        self.status == 400 && crate::rx!(r"(?i)thread|topic").is_match(&self.said)
+    }
     fn words(&self) -> String {
         match self.status {
             0 => "Telegram cannot be reached right now. The app keeps trying.".into(),
@@ -116,7 +133,7 @@ pub fn is_on(home: &Home) -> bool {
 
 impl Phone {
     pub fn new(home: &Home) -> Phone {
-        Phone { saved: Mutex::new(home.read_json(&path(home)).unwrap_or_default()), turn: AtomicU64::new(0), code: Mutex::default(), trouble: Mutex::default(), flat: AtomicBool::new(false), skipping: Mutex::default(), seen: Mutex::default(), typed: Mutex::default() }
+        Phone { saved: Mutex::new(home.read_json(&path(home)).unwrap_or_default()), turn: AtomicU64::new(0), code: Mutex::default(), askers: Mutex::default(), trouble: Mutex::default(), flat: AtomicBool::new(false), skipping: Mutex::default(), seen: Mutex::default(), typed: Mutex::default() }
     }
     fn saved(&self) -> Saved {
         self.saved.lock().unwrap_or_else(|e| e.into_inner()).clone()
@@ -158,7 +175,8 @@ impl App {
     // ---------- what the page Connections does ----------
     pub(crate) fn phone_state(&self) -> Value {
         let (p, s) = (self.phone(), self.phone().saved());
-        json!({"on": s.on, "key": self.harness().key_row(PHONE_KEY), "bot": s.bot_name, "owner": s.owner.map(|_| s.owner_name), "trouble": *p.trouble.lock().unwrap_or_else(|e| e.into_inner())})
+        let askers: Vec<Asker> = p.askers.lock().unwrap_or_else(|e| e.into_inner()).iter().filter(|a| s.owner.is_none() && !a.refused).cloned().collect();
+        json!({"askers": askers, "on": s.on, "key": self.harness().key_row(PHONE_KEY), "bot": s.bot_name, "owner": s.owner.map(|_| s.owner_name), "trouble": *p.trouble.lock().unwrap_or_else(|e| e.into_inner())})
     }
 
     pub(crate) fn phone_switch(&self, on: bool) {
@@ -196,20 +214,41 @@ impl App {
         if !self.phone().saved().on {
             return Err("Turn Telegram on first.".into());
         }
-        let me = self.telegram("getMe", json!({}), 15).map_err(|e| e.words())?;
         self.phone_from_now().map_err(|e| e.words())?; // before the link is there, or its use could be skipped with the rest
-        let name = me["username"].as_str().unwrap_or("").to_string();
-        self.change(|s| s.bot_name = name.clone());
-        // Topics keep the bots apart. Older or limited accounts refuse them, and it works without.
-        let _ = self.telegram("setMySettings", json!({"has_topics_enabled": true, "allows_users_to_create_topics": false, "can_join_groups": false}), 15);
-        let _ = self.telegram("setMyCommands", json!({"commands": [{"command": "bots", "description": "Show your bots and pick one"}, {"command": "new", "description": "Make a bot: /new and what it should do"}, {"command": "stop", "description": "Stop what the bot is doing"}]}), 15);
-        self.phone().flat.store(false, Ordering::Relaxed);
+        let known = self.phone().saved().bot_name;
+        let name = if known.is_empty() { self.phone_introduce().map_err(|e| e.words())? } else { known };
         let text = random_hex(5);
         *self.phone().code.lock().unwrap_or_else(|e| e.into_inner()) = Some(Code { text: text.clone(), until: (self.harness().clock)() + TimeDelta::minutes(LINK_MINUTES) });
         let link = format!("https://t.me/{name}?start={text}");
         let qr = qrcodegen::QrCode::encode_text(&link, qrcodegen::QrCodeEcc::Medium).map_err(|e| e.to_string())?;
         let rows: Vec<String> = (0..qr.size()).map(|y| (0..qr.size()).map(|x| if qr.get_module(x, y) { '1' } else { '0' }).collect()).collect();
         Ok(json!({"link": link, "bot": name, "code": text, "qr": rows, "minutes": LINK_MINUTES}))
+    }
+
+    /// Asks for the name of the Telegram bot, and tells Telegram what it can do.
+    fn phone_introduce(&self) -> Result<String, Refused> {
+        let me = self.telegram("getMe", json!({}), 15)?;
+        let name = me["username"].as_str().unwrap_or("").to_string();
+        // Topics keep the bots apart. Older or limited accounts refuse them, and it works without.
+        let _ = self.telegram("setMySettings", json!({"has_topics_enabled": true, "allows_users_to_create_topics": false, "can_join_groups": false}), 15);
+        let _ = self.telegram("setMyCommands", json!({"commands": [{"command": "bots", "description": "Show your bots and pick one"}, {"command": "new", "description": "Make a bot: /new and what it should do"}, {"command": "stop", "description": "Stop what the bot is doing"}]}), 15);
+        self.phone().flat.store(false, Ordering::Relaxed);
+        self.change(|s| s.bot_name = name.clone());
+        Ok(name)
+    }
+
+    /// The user said in the app that this is their phone, or that it is not.
+    pub(crate) fn phone_accept(&self, id: &str, yes: bool) -> Result<(), String> {
+        let asker = {
+            let mut all = self.phone().askers.lock().unwrap_or_else(|e| e.into_inner());
+            let a = all.iter_mut().find(|a| a.id == id).ok_or("That phone has not written yet. Write to the bot in Telegram again.")?;
+            a.refused = !yes;
+            a.clone()
+        };
+        if yes && self.phone().saved().owner.is_none() {
+            self.phone_connect(asker.id.parse().map_err(|_| "That is no Telegram account.")?, asker.name);
+        }
+        Ok(())
     }
 
     pub(crate) fn phone_forget(&self) {
@@ -266,6 +305,7 @@ impl App {
         }
         let last = self.telegram("getUpdates", json!({"offset": -1, "timeout": 0}), 20)?;
         let next = last.as_array().and_then(|l| l.last()).and_then(|u| u["update_id"].as_i64()).map_or(0, |n| n + 1);
+        self.phone_introduce()?;
         self.change(|s| s.offset = Some(next));
         Ok(next)
     }
@@ -296,7 +336,7 @@ impl App {
         let (Some(id), true) = (from["id"].as_i64(), message["chat"]["type"] == "private") else { return };
         let text = message["text"].as_str().unwrap_or("").trim();
         if self.phone().saved().owner != Some(id) {
-            return self.phone_stranger(id, from, if press.is_object() { "" } else { text });
+            return if !press.is_object() && !text.is_empty() { self.phone_stranger(id, from, text) };
         }
         let topic = message["message_thread_id"].as_i64();
         let said = if press.is_object() {
@@ -309,11 +349,24 @@ impl App {
             self.phone_text(topic, text, message)
         };
         if let Some(said) = said {
-            let _ = self.phone_send(topic, &said, None);
+            self.phone_answer(topic, &said, None);
         }
     }
 
-    /// Only the right code gets an answer, so nobody finds out what this Telegram bot is for.
+    /// Where the message stood, or beside the topics when Telegram does not take that.
+    fn phone_answer(&self, topic: Option<i64>, text: &str, buttons: Option<Value>) {
+        let sent = match self.phone_send(topic, text, buttons.clone()) {
+            Err(e) if topic.is_some() && e.no_topic() => self.phone_send(None, text, buttons),
+            other => other,
+        };
+        if let Err(e) = sent {
+            self.home().log("phone.trouble", json!({"where": "answer", "status": e.status, "said": e.said}));
+            self.phone().trouble(e.words());
+        }
+    }
+
+    /// The right code connects. Without one, and while no phone is connected, the app asks the user whether this is their
+    /// phone. After that nobody else gets an answer.
     fn phone_stranger(&self, id: i64, from: &Value, text: &str) {
         let now = (self.harness().clock)();
         let fits = {
@@ -325,11 +378,33 @@ impl App {
             fits
         };
         self.home().log("phone.stranger", json!({"connected": fits}));
-        if !fits {
-            return;
-        }
         let part = |k: &str| from[k].as_str().unwrap_or("").to_string();
         let name = [part("first_name"), Some(part("username")).filter(|n| !n.is_empty()).map(|n| format!("(@{n})")).unwrap_or_default()].join(" ").trim().to_string();
+        if fits {
+            return self.phone_connect(id, name);
+        }
+        if self.phone().saved().owner.is_some() {
+            return;
+        }
+        {
+            let mut all = self.phone().askers.lock().unwrap_or_else(|e| e.into_inner());
+            let key = id.to_string();
+            if let Some(a) = all.iter_mut().find(|a| a.id == key) {
+                a.at = now;
+                return;
+            }
+            if all.len() >= ASKERS { // room for the newest: whoever was refused goes first
+                let old = all.iter().position(|a| a.refused).unwrap_or(0);
+                all.remove(old);
+            }
+            all.push(Asker { id: key, name, at: now, refused: false });
+        }
+        let _ = self.telegram("sendMessage", json!({"chat_id": id, "text": "Almost done. On your computer, open Bot Harness, then Connections, Phone, and confirm that this is your phone."}), 20);
+    }
+
+    fn phone_connect(&self, id: i64, name: String) {
+        *self.phone().code.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        self.phone().askers.lock().unwrap_or_else(|e| e.into_inner()).clear();
         self.change(|s| {
             if s.owner != Some(id) {
                 s.chats.values_mut().for_each(|c| c.topic = None); // topics belong to one account
@@ -339,7 +414,8 @@ impl App {
         let offset = self.phone().saved().offset;
         self.phone_afresh();
         self.change(|s| s.offset = offset);
-        let _ = self.phone_send(None, &format!("Connected. {HELP}"), None);
+        self.phone_answer(None, &format!("Connected. {HELP}"), None);
+        self.phone().seen.lock().unwrap_or_else(|e| e.into_inner()).clear(); // so every bot introduces itself
     }
 
     /// A button under a message.
@@ -369,7 +445,7 @@ impl App {
         let (word, rest) = text.split_once(char::is_whitespace).unwrap_or((text, ""));
         let pick = |title: &str| {
             let rows: Vec<Value> = bots.iter().take(50).map(|b| json!([{"text": format!("{}{}", first(&b.name, 40), if b.status == Status::Ready { String::new() } else { format!(" ({})", b.status.words()) }), "callback_data": format!("use:{}", b.id)}])).collect();
-            let _ = self.phone_send(topic, title, Some(json!({"inline_keyboard": rows})));
+            self.phone_answer(topic, title, Some(json!({"inline_keyboard": rows})));
             None
         };
         match word {
@@ -382,7 +458,7 @@ impl App {
             "/stop" => match here { Some(id) => self.call("stop", json!({"id": id})).err(), None => Some("Nothing is running.".into()) },
             _ if word.starts_with('/') && word != "/bots" => Some(HELP.into()),
             _ => match here {
-                Some(id) => self.call("send", json!({"id": id, "text": text, "from": "phone"})).err(),
+                Some(id) => self.call("send", json!({"id": id, "text": text, "from": "phone", "topic": topic.unwrap_or(0)})).err(),
                 None if bots.is_empty() => Some("There is no bot yet. Write /new and what it should do.".into()),
                 None => pick("Which bot is this for? Pick one, then write your message again."),
             },
@@ -401,6 +477,10 @@ impl App {
             }
             let Ok(bot) = self.home().load_bot(&id) else { continue };
             let mut chat = self.phone().saved().chats.get(&id).cloned().unwrap_or_default();
+            if bot.status == Status::Ready && chat.topic.is_none() && self.phone_topic(&bot)?.is_some() {
+                chat.topic = self.phone_topic(&bot)?;
+                self.phone_answer(chat.topic, &format!("**{}**\nWrite here to ask this bot. What it does at its set times comes here too.", bot.name), None);
+            }
             for m in self.home().messages(&id, chat.sent) {
                 if !self.phone().is(turn) {
                     return Ok(false);
@@ -408,15 +488,19 @@ impl App {
                 let from = m.data.get("from") == Some(&json!("phone"));
                 if m.role == Role::User {
                     (chat.asked, chat.open) = (from, true);
+                    if from {
+                        chat.place = m.data.get("topic").and_then(Value::as_i64);
+                    }
                 } else if m.kind != Kind::Progress {
                     // An answer says where its question came from. The set-up does not, so there the last message counts.
-                    if match m.data.get("trigger").and_then(Value::as_str) { Some("message") => from, Some(trigger) => trigger == "schedule", None => chat.asked } {
-                        self.phone_forward(&bot, &m)?; // without an answer from Telegram the same message is tried again later
+                    let trigger = m.data.get("trigger").and_then(Value::as_str);
+                    if match trigger { Some("message") => from, Some(other) => other == "schedule", None => chat.asked } {
+                        self.phone_forward(&bot, &m, chat.place.filter(|_| trigger != Some("schedule")))?; // without an answer from Telegram the same message is tried again later
                     }
                     chat.open = false;
                 }
                 chat.sent = m.seq;
-                self.change(|s| { let c = s.chats.entry(id.clone()).or_default(); (c.sent, c.asked, c.open) = (chat.sent, chat.asked, chat.open); });
+                self.change(|s| { let c = s.chats.entry(id.clone()).or_default(); (c.sent, c.asked, c.open, c.place) = (chat.sent, chat.asked, chat.open, chat.place); });
             }
             self.phone().seen.lock().unwrap_or_else(|e| e.into_inner()).insert(id.clone(), size);
         }
@@ -424,20 +508,27 @@ impl App {
         Ok(false)
     }
 
-    fn phone_forward(&self, bot: &Bot, m: &Message) -> Result<(), Refused> {
+    fn phone_forward(&self, bot: &Bot, m: &Message, place: Option<i64>) -> Result<(), Refused> {
         let (text, buttons) = words(m, bot);
-        let topic = self.phone_topic(bot)?;
-        let text = if topic.is_some() { text } else { format!("**{}**\n{text}", bot.name) };
-        match self.phone_send(topic, &text, buttons.clone()) {
-            // The topic was deleted on the phone.
-            Err(e) if e.status == 400 && topic.is_some() && crate::rx!(r"(?i)thread|topic").is_match(&e.said) => {
-                self.change(|s| s.chats.entry(bot.id.clone()).or_default().topic = None);
-                let topic = self.phone_topic(bot)?;
-                self.phone_send(topic, &text, buttons)
+        let named = format!("**{}**\n{text}", bot.name);
+        let own = self.phone_topic(bot)?;
+        let topic = match place { None => own, Some(0) => None, other => other };
+        let mut sent = self.phone_send(topic, if topic.is_some() { &text } else { &named }, buttons.clone());
+        // The topic was deleted on the phone: once more in a new one, and if that fails too, beside the topics.
+        if topic.is_some() && sent.as_ref().is_err_and(Refused::no_topic) {
+            self.change(|s| s.chats.entry(bot.id.clone()).or_default().topic = None);
+            if let Some(new) = self.phone_topic(bot)? {
+                sent = self.phone_send(Some(new), &text, buttons.clone());
             }
-            other => other,
-        }.or_else(|e| if e.status == 400 { // this message will never pass, and must not hold up the others
+            if sent.as_ref().is_err_and(Refused::no_topic) {
+                self.phone().flat.store(true, Ordering::Relaxed);
+                self.change(|s| s.chats.entry(bot.id.clone()).or_default().topic = None);
+                sent = self.phone_send(None, &named, buttons);
+            }
+        }
+        sent.or_else(|e| if e.status == 400 { // this message will never pass, and must not hold up the others
             self.home().log("phone.skipped", json!({"bot_id": bot.id, "seq": m.seq, "said": e.said}));
+            self.phone_answer(None, &format!("**{}** has written something that Telegram does not take. It is in the app on your computer.", bot.name), None);
             Ok(())
         } else {
             Err(e)
@@ -504,7 +595,7 @@ impl App {
                 at.insert(id.clone(), Instant::now());
                 drop(at);
                 let mut body = json!({"chat_id": s.owner, "action": "typing"});
-                if let Some(t) = c.topic {
+                if let Some(t) = c.place.or(c.topic).filter(|t| *t != 0) {
                     body["message_thread_id"] = t.into();
                 }
                 let _ = self.telegram("sendChatAction", body, 10);

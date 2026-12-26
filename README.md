@@ -137,12 +137,13 @@ get the window back.
 ## From your phone, through Telegram
 
 Off until you turn it on: **Connections**, **Phone**, **Telegram**. The app then shows two steps: paste the token of a new Telegram
-bot, which @BotFather gives you, and scan a code with your phone. Each of your bots gets a topic in that Telegram chat.
+bot, which @BotFather gives you, then write anything to that bot and confirm in the app that it was you. One Telegram bot is enough:
+each of your bots gets a topic of its own in that chat. What you write there goes to that bot, and its scheduled results arrive there.
 
 - **It goes through Telegram.** What you write on the phone, the answers and the results of scheduled runs pass through
   Telegram's servers and stay in your Telegram chat. Chats with Telegram bots are not end-to-end encrypted. What you write in the
   app itself stays out of Telegram.
-- Only the phone that scanned the code can write to your bots. Whoever can open your Telegram account can use them too.
+- Only the phone that you confirmed can write to your bots. Whoever can open your Telegram account can use them too.
 - Keys are only entered on the computer. One that is typed into Telegram is not used, and the app deletes the message there.
 - The computer has to be awake with the app open. Telegram keeps what you write for up to 24 hours.
 - Nothing on your computer is opened to the internet: the app asks Telegram for new messages.

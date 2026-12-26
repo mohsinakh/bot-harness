@@ -26,6 +26,8 @@ struct Chat {
     asked: usize,
     topics: i64,
     no_topics: bool,
+    /// Topics can be made, but nothing can be written there.
+    dead_topics: bool,
     /// What Telegram answers instead: status and reason.
     broken: Option<(u16, &'static str)>,
     /// Refuses the next message with this reason.
@@ -60,6 +62,7 @@ impl Telegram {
         if method == "createForumTopic" && c.no_topics { return reply(400, &json!({"ok": false, "description": "Bad Request: the chat is not a forum"})); }
         if method == "sendMessage" {
             assert!(body["text"].as_str().unwrap().encode_utf16().count() <= 4096);
+            if c.dead_topics && !body["message_thread_id"].is_null() { return reply(400, &json!({"ok": false, "description": "Bad Request: message thread not found"})); }
             if let Some(why) = c.refuse.take() { return reply(400, &json!({"ok": false, "description": why})); }
         }
         c.out.push((method.into(), body));
@@ -218,9 +221,11 @@ fn only_the_phone_with_the_link_gets_an_answer() {
     let code = link["code"].as_str().unwrap().to_string();
     assert_eq!(link["link"], format!("https://t.me/my_harness_bot?start={code}"));
     assert!(link["qr"].as_array().unwrap().iter().all(|r| r.as_str().unwrap().len() == link["qr"].as_array().unwrap().len()));
-    for text in ["/bots", "/start", "/start 0000000000", "hello"] { w.t.write(STRANGER, None, text); }
+    for text in ["/bots", "/start", "/start 0000000000", "/new show me the news"] { w.t.write(STRANGER, None, text); }
     a_moment();
-    assert!(w.t.sent().is_empty(), "{:?}", w.t.sent());
+    assert!(w.t.sent().len() == 1 && w.t.sent()[0]["text"].as_str().unwrap().starts_with("Almost done."), "{:?}", w.t.sent());
+    assert_eq!(w.call("bots", json!({})), json!([]));
+    w.t.set(|c| c.out.clear());
     w.t.write(ME, None, &format!("/start {code}"));
     w.t.write(STRANGER, None, &format!("/start {code}"));
     until("connected", || w.call("phone", json!({}))["owner"] == "Mo (@mo)");
@@ -235,12 +240,56 @@ fn only_the_phone_with_the_link_gets_an_answer() {
     assert_eq!(w.app.harness().home.messages(&id, 0).len(), rows);
     assert!(w.t.sent().iter().all(|m| m["chat_id"] == ME));
 
+    assert_eq!(w.call("phone", json!({}))["askers"], json!([]), "nobody can ask while a phone is connected");
+    assert!(w.app.call("phone_accept", json!({"id": STRANGER.to_string(), "yes": true})).is_err());
+
     // Disconnected: the same account is a stranger again.
     w.call("phone_forget", json!({}));
     w.t.write(ME, topic, "top stories please");
     a_moment();
     assert_eq!(w.app.harness().home.messages(&id, 0).len(), rows);
     assert!(w.call("phone", json!({}))["owner"].is_null());
+}
+
+/// A plain Start without the code, which is what people do first.
+#[test]
+fn the_app_asks_whose_phone_it_is_and_every_bot_gets_its_topic() {
+    let w = world();
+    w.connect();
+    let (id, _) = w.bot();
+    w.call("phone_forget", json!({}));
+    w.t.set(|c| c.out.clear());
+    w.t.write(STRANGER, None, "/start");
+    w.t.write(ME, None, "/start");
+    until("both are shown", || w.call("phone", json!({}))["askers"].as_array().unwrap().len() == 2);
+    assert_eq!(w.call("phone", json!({}))["askers"][1]["name"], "Mo (@mo)");
+    w.call("phone_accept", json!({"id": STRANGER.to_string(), "yes": false}));
+    assert_eq!(w.call("phone", json!({}))["askers"].as_array().unwrap().len(), 1);
+    assert!(w.call("phone", json!({}))["owner"].is_null());
+    w.call("phone_accept", json!({"id": ME.to_string(), "yes": true}));
+    assert_eq!(w.call("phone", json!({}))["owner"], "Mo (@mo)");
+    // Two answers to the questions, the greeting, and the bot that was there already introduces itself in its topic.
+    let hello = w.wait(4).pop().unwrap();
+    assert!(hello["text"].as_str().unwrap().contains("Write here to ask this bot"));
+    let topic = hello["message_thread_id"].as_i64();
+    assert!(topic.is_some() && w.t.sent().iter().skip(2).all(|m| m["chat_id"] == ME));
+
+    // Asked in the topic: answered there. Asked beside the topics: answered there, with the name of the bot.
+    w.t.write(ME, topic, "top stories please");
+    assert_eq!(w.wait(5).pop().unwrap()["message_thread_id"].as_i64(), topic);
+    w.t.write(ME, None, "top stories please");
+    let m = w.wait(6).pop().unwrap();
+    assert!(m["message_thread_id"].is_null() && m["text"].as_str().unwrap().starts_with("<b>"), "{m}");
+    // What it does by itself always comes to its topic.
+    w.call("schedules", json!({"id": id, "schedules": [{"action": "show_stories", "every_minutes": 60}]}));
+    w.app.scheduler().tick();
+    assert_eq!(w.wait(7).pop().unwrap()["message_thread_id"].as_i64(), topic);
+
+    // Telegram takes nothing in topics any more: the answer still arrives.
+    w.t.set(|c| c.dead_topics = true);
+    w.t.write(ME, topic, "top stories please");
+    let m = w.wait(8).pop().unwrap();
+    assert!(m["message_thread_id"].is_null() && m["text"].as_str().unwrap().contains("Rust 2.0"), "{m}");
 }
 
 #[test]
