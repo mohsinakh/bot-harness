@@ -296,6 +296,12 @@ impl Home {
         text.lines().filter_map(|l| serde_json::from_str::<Message>(l).ok()).filter(|m| m.seq > after).collect()
     }
 
+    /// How many bytes each bot's chat has on disk. Cheap enough to be asked every second.
+    pub fn chat_sizes(&self) -> BTreeMap<String, u64> {
+        fs::read_dir(self.data().join("bots")).into_iter().flatten().flatten()
+            .filter_map(|e| Some((e.file_name().to_string_lossy().into_owned(), fs::metadata(e.path().join("messages.jsonl")).ok()?.len()))).collect()
+    }
+
     /// Number and time of the newest message, for the list of bots.
     pub fn last_message(&self, id: &str) -> (u64, String) {
         let text = self.bot_dir(id).ok().and_then(|d| fs::read_to_string(d.join("messages.jsonl")).ok()).unwrap_or_default();

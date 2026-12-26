@@ -31,6 +31,7 @@ export async function open(main, section) {
   const add = button("Add from a folder", () => addConnector(add), { class: "btn quiet" });
   group("connectors", "Connectors", "ready actions, so the LLM writes no script for them", add);
   group("mcp", "MCP servers", "tools of other services");
+  group("phone", "Phone", "write to your bots from Telegram");
   group("health", "Health check", "tests everything above, file permissions and every bot");
   health([]);
   await reload();
@@ -38,7 +39,7 @@ export async function open(main, section) {
   call("decisions_check").then(async (d) => { if (d.trouble !== before) { await refresh(); if (page) drawDecisions(); } }).catch(() => {});
   if (section) document.getElementById(`at-${section}`)?.scrollIntoView({ block: "start" });
 }
-export function leave() { page = null; clearTimeout(waiting); }
+export function leave() { page = null; clearTimeout(waiting); clearTimeout(looking); pairing = null; }
 let modelShown = "";
 export function update() {
   const now = JSON.stringify(app.status.model);
@@ -54,6 +55,7 @@ async function reload(fresh = null) {
   drawKeys();
   drawConnectors();
   drawServers();
+  drawPhone(await call("phone"));
 }
 
 /** A row that opens. What is open stays open when the page is drawn again. */
@@ -130,7 +132,7 @@ function keyDetails(k) {
     k.set ? h("div", { class: "acts" }, busyButton("Test", async () => { try { await call("key_test", { name: k.name }); } catch (e) { toast(e.message); } await reload(); }, { class: "btn" }), remove, k.help ? h("span", { class: "note" }, "To cancel the key itself, ", link("open the page where it was made", k.help), ".") : null) : null];
 }
 function drawKeys() {
-  const shown = data.keys.filter((k) => k.kind !== "mcp" && k.kind !== "engine" || k.set);
+  const shown = data.keys.filter((k) => k.kind !== "phone" && (k.kind !== "mcp" && k.kind !== "engine" || k.set));
   page.groups.keys.replaceChildren(...shown.map((k) => row(`key-${k.name}`, { name: k.label, state: k.status, word: k.owner === "custom" && !k.set ? "none" : STATE[k.status], about: botsOf(k), more: () => keyDetails(k) })), shown.length ? "" : h("p", { class: "note" }, "None yet. A bot that needs one asks for it in its chat."));
 }
 
@@ -189,8 +191,70 @@ function serverDetails(s) {
     s.status === "sign_in" || s.key.set ? h("details", { class: "steps" }, h("summary", {}, icon("chevron", 13), "It uses a fixed key instead"), h("div", { class: "need", style: "margin-top:8px" }, secretField(s.key, async () => { await call("mcp_refresh", { id: s.id }).catch(() => {}); await reload(); }), client)) : null];
 }
 
+// ---------- the phone ----------
+let phone = null;
+let pairing = null; // the open link, until a phone has used it
+let looking;
+function drawPhone(state) {
+  if (!page) return;
+  phone = state;
+  if (phone.owner || !phone.on) pairing = null;
+  const flip = h("input", { type: "checkbox", class: "switch", checked: phone.on, "aria-label": "Turn on Telegram", onchange: () => {
+    // Chats leave this computer from then on, so the warning comes first.
+    if (flip.checked) { flip.checked = false; openRows.add("phone"); drawPhone(phone); } else phoneCall("phone_on", { on: false });
+  } });
+  const [state_, word] = !phone.on ? ["", "off"] : !phone.key.set ? ["untested", "needs a token"] : phone.trouble ? ["fails", "does not work"] : phone.owner ? ["works", "connected"] : ["untested", "no phone yet"];
+  page.groups.phone.replaceChildren(row("phone", { name: "Telegram", about: phone.on && phone.owner ? `Connected to ${phone.owner}${phone.bot ? ` through @${phone.bot}` : ""}` : phone.on ? "Goes through Telegram's servers." : "Off. Once it is on, chats on the phone go through Telegram's servers.", lead: flip, state: state_, word, more: phoneDetails }));
+  clearTimeout(looking);
+  if (phone.on && (pairing || phone.owner)) looking = setTimeout(lookAgain, pairing ? 1500 : 5000);
+}
+async function phoneCall(command, input = {}) {
+  try { drawPhone(await call(command, input)); } catch (e) { toast(e.message); }
+}
+/** Draws again only when something changed, so nothing that is being typed is lost. */
+async function lookAgain() {
+  const now = await call("phone").catch(() => null);
+  if (!page) return;
+  if (pairing && Date.now() > pairing.until) { pairing = null; drawPhone(now ?? phone); return; }
+  if (now && JSON.stringify([now.on, now.owner, now.trouble]) !== JSON.stringify([phone.on, phone.owner, phone.trouble])) drawPhone(now);
+  else looking = setTimeout(lookAgain, pairing ? 1500 : 5000);
+}
+function phoneDetails() {
+  if (!phone.on) {
+    return h("div", { class: "need warn" }, h("b", {}, "This goes through Telegram"),
+      h("ul", {}, h("li", {}, "What you write to your bots on the phone, their answers and the results of scheduled runs pass through Telegram's servers and stay in your Telegram chat."),
+        h("li", {}, "Chats with Telegram bots are not end-to-end encrypted, so Telegram could read them."),
+        h("li", {}, "Whoever can open your Telegram account can use your bots."),
+        h("li", {}, "What you write in this app stays out of Telegram, and so do your keys. Never type a key or password into Telegram.")),
+      h("div", { class: "acts" }, busyButton("I understand, turn it on", () => phoneCall("phone_on", { on: true }), { class: "btn go" }), button("Keep it off", () => { openRows.delete("phone"); drawPhone(phone); }, { class: "btn quiet" })));
+  }
+  const said = h("div", { class: `said ${phone.trouble ? "bad" : ""}`, role: "status" }, phone.trouble);
+  const connect = async () => { try { const a = await call("phone_link"); pairing = { ...a, until: Date.now() + a.minutes * 60000 }; drawPhone(phone); } catch (e) { said.className = "said bad"; said.textContent = e.message; } };
+  const token = [aboutKey(phone.key), secretField(phone.key, async () => { await reload(); })];
+  if (!phone.key.set) return [h("div", {}, h("b", {}, "1. Make a Telegram bot. "), "It is the contact that you write to. Make a new one that only this app uses."), token];
+  const forget = button("Disconnect this phone", () => ask(forget, `${phone.owner} can no longer write to your bots after this. Disconnect?`, "Disconnect", async () => { drawPhone(await call("phone_forget")); }), { class: "btn quiet danger" });
+  const remove = button("Remove the token", () => ask(remove, "Remove the Telegram token from this computer? The phone is disconnected too.", "Remove", async () => { await call("key_remove", { name: phone.key.name }); await reload(); }), { class: "btn quiet danger" });
+  const other = h("details", {}, h("summary", {}, "Use another token"), h("div", { class: "need", style: "margin-top:8px" }, token, h("div", {}, remove)));
+  if (phone.owner) {
+    return [h("div", {}, "Open the chat with the bot in Telegram and write. /bots shows your bots, /new makes one, /stop ends what a bot is doing. Answers to what you write there, and scheduled runs, come to the phone."),
+      h("div", { class: "note" }, "Everything in that chat goes through Telegram's servers and is not end-to-end encrypted. This computer has to be awake with the app open; Telegram keeps what you write for up to 24 hours."), said, h("div", { class: "acts" }, forget), other];
+  }
+  return [h("div", {}, h("b", {}, "2. Connect your phone. "), "Only the phone that opens the link can write to your bots."),
+    pairing ? h("div", { class: "pair" }, qr(pairing.qr), h("div", { class: "need" }, h("div", {}, "Scan this with the camera of your phone, then press ", h("b", {}, "Start"), " in Telegram."),
+      h("div", { class: "note" }, "Or write this to ", h("code", {}, `@${pairing.bot}`), " in Telegram: ", h("code", {}, `/start ${pairing.code}`)), h("div", { class: "note" }, `It works once, for ${pairing.minutes} minutes. Do not show it to anyone.`)))
+      : h("div", {}, busyButton("Show the code to scan", connect, { class: "btn go" })), said, other];
+}
+/** Dark on white in both themes, with the white border that cameras need. */
+function qr(rows) {
+  const n = rows.length + 8;
+  const make = (tag, props) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(props)) e.setAttribute(k, v); return e; };
+  const s = make("svg", { viewBox: `0 0 ${n} ${n}`, width: 176, height: 176, role: "img", "aria-label": "Code to scan with your phone", "shape-rendering": "crispEdges" });
+  s.append(make("rect", { width: n, height: n, fill: "#fff" }), make("path", { fill: "#000", d: rows.flatMap((r, y) => [...r].map((c, x) => (c === "1" ? `M${x + 4} ${y + 4}h1v1h-1z` : ""))).join("") }));
+  return s;
+}
+
 // ---------- health ----------
-const PAGES = { model: "model", decisions: "decisions", keys: "keys", connectors: "connectors", mcp: "mcp" };
+const PAGES = { model: "model", decisions: "decisions", keys: "keys", connectors: "connectors", mcp: "mcp", phone: "phone" };
 function health(found) {
   const run = busyButton(found.length ? "Check again" : "Check everything", async () => { try { health(await call("doctor")); } catch (e) { toast(e.message); } }, { class: "btn" });
   page?.groups.health.replaceChildren(h("div", { style: "padding:12px 0" }, run), ...found.map((f) => h("div", { class: `find ${f.state}` }, icon({ ok: "check", note: "pulse", bad: "cross" }[f.state]), h("div", {}, h("span", { class: "name" }, f.what), h("p", {}, f.said), f.fix ? h("p", {}, f.fix, " ", PAGES[f.page] ? h("a", { onclick: () => document.getElementById(`at-${f.page}`)?.scrollIntoView({ behavior: "smooth" }) }, "Show") : f.page?.startsWith("bot") ? h("a", { onclick: () => go("bot", f.page) }, "Open the bot") : "") : null))));

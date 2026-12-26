@@ -23,6 +23,7 @@ pub mod llm;
 pub mod mcp;
 pub mod models;
 pub mod net;
+pub mod phone;
 pub mod plan;
 pub mod prompts;
 pub mod reference;

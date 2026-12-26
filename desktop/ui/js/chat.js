@@ -110,7 +110,7 @@ function fold() {
 }
 
 function draw(m) {
-  if (m.role === "user") return h("div", { class: "mine" }, m.text);
+  if (m.role === "user") return h("div", { class: "mine" }, m.text, m.data.from === "phone" ? h("small", {}, "from Telegram") : null);
   if (m.kind === "error") return trouble(m);
   return h("div", { class: "its" }, markdown(m.text), how(m));
 }

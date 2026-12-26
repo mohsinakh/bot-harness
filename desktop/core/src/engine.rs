@@ -35,6 +35,9 @@ const CANCEL: &[&str] = &["cancel", "never mind", "nevermind", "forget it", "sto
 pub struct Info {
     pub run_id: String,
     pub trigger: String,
+    /// "phone" when the message came from there, so the answer goes there too.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from: Option<Value>,
     pub ok: bool,
     pub action: Option<String>,
     /// What the router said.
@@ -145,6 +148,7 @@ impl Harness {
     /// Answers one user message, which is already stored.
     pub fn on_message(&self, bot: &Bot, message: &Message, text: &str) {
         self.reply(bot, Trigger::Message, |info| {
+            info.from = message.data.get("from").cloned();
             let (kind, text) = self.handle(bot, text, message, info);
             (kind, Some(text))
         });

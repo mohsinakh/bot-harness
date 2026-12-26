@@ -12,6 +12,7 @@ use crate::connectors::Connector;
 use crate::decide::{Decider, JEV_KEY, JEV_KEY_PAGE, LAYA_KEY, LAYA_URL};
 use crate::models::{Bot, KeyTest, Need, NeedKind, Status, Step};
 use crate::net::{clean_host, host_of, host_ok, Request, Trouble};
+use crate::phone::{PHONE_KEY, TELEGRAM};
 use crate::text::first;
 use crate::wire::Why;
 
@@ -33,7 +34,7 @@ pub struct Note {
 pub struct Key {
     pub name: String,
     pub label: String,
-    /// "llm", "engine", "connector", "mcp", "bot".
+    /// "llm", "engine", "phone", "connector", "mcp", "bot".
     pub kind: String,
     /// The provider, connector or server it belongs to.
     pub owner: String,
@@ -89,6 +90,7 @@ impl Harness {
         let settings = self.home.settings();
         match name {
             JEV_KEY => return key("Jev", "engine", "jev", vec!["api.typesafe.ai".into()], JEV_KEY_PAGE, "Sign in at Typesafe AI, open Keys, and create one."),
+            PHONE_KEY => return key("Telegram", "phone", "telegram", vec![TELEGRAM.into()], "https://t.me/BotFather", "In Telegram, write /newbot to @BotFather, choose a name, and copy the token it gives you."),
             LAYA_KEY => return key("Laya server", "engine", "laya", vec![host_of(&settings.engine.laya_url)], "", "Only when your Laya server was started with a key of its own."),
             CUSTOM_KEY => return key(settings.custom.as_ref().map_or("Your own server", |c| &c.name), "llm", CUSTOM, settings.custom.iter().map(|c| host_of(&c.url)).collect(), "", ""),
             _ => {}
@@ -158,10 +160,22 @@ impl Harness {
                 Err(t) if t.contains("status 401") || t.contains("status 403") => Verdict::Wrong(format!("{} did not accept the key.", info.hosts.first().map_or("The website", String::as_str))),
                 Err(t) => Verdict::Unknown(t),
             },
+            ("phone", _) => self.try_telegram(value),
             _ => self.try_by_address(&info, value),
         };
         self.home.log("key.test", json!({"key": name, "result": verdict.word(), "said": verdict.text()}));
         verdict
+    }
+
+    fn try_telegram(&self, token: &str) -> Verdict {
+        if !crate::rx!(r"^\d+:[A-Za-z0-9_-]{20,}$").is_match(token) { // it becomes part of an address
+            return Verdict::Wrong("That does not look like a token from @BotFather, such as 123456789:AAE…".into());
+        }
+        match self.net.send(&Request::get(format!("https://{TELEGRAM}/bot{token}/getMe")).seconds(15)) {
+            Ok(r) if r.status == 200 => Verdict::Works(format!("Telegram accepts the token of @{}.", r.json().unwrap_or_default()["result"]["username"].as_str().unwrap_or("your bot"))),
+            Ok(r) if matches!(r.status, 401 | 404) => Verdict::Wrong("Telegram did not accept the token.".into()),
+            _ => Verdict::Unknown("Telegram did not answer, so the token is not tested.".into()),
+        }
     }
 
     fn try_llm_key(&self, provider: &str, value: &str) -> Verdict {

@@ -20,6 +20,7 @@ url = "2"
 ureq = { version = "3", default-features = false, features = ["rustls", "gzip", "platform-verifier"] }
 rquickjs = { version = "0.15", default-features = false, features = ["std"] }
 quick-xml = "0.38"
+qrcodegen = "1.8"
 dirs = "6"
 oxc_allocator = "0.158"
 oxc_ast = "0.158"

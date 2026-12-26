@@ -17,7 +17,7 @@ pub struct Finding {
     pub said: String,
     /// What the user can do. Empty when nothing is wrong.
     pub fix: String,
-    /// Which page helps: "model", "decisions", "keys", "connectors", "mcp", or a bot's id.
+    /// Which page helps: "model", "decisions", "keys", "connectors", "mcp", "phone", or a bot's id.
     pub page: String,
 }
 
@@ -95,12 +95,17 @@ fn key(h: &Harness, name: &str) -> Vec<Finding> {
     if info.kind == "connector" || info.kind == "mcp" {
         return vec![]; // tested with its connector or server
     }
+    let phone = info.kind == "phone";
+    if phone && !crate::phone::is_on(&h.home) {
+        return vec![]; // while it is off, nothing goes to Telegram
+    }
+    let page = if phone { "phone" } else { "keys" };
     let what = format!("Key {}", if info.label.is_empty() { name } else { &info.label });
     vec![match h.test_key(name) {
-        Ok(Verdict::Works(said)) => row(&what, "ok", said, "", "keys"),
-        Ok(Verdict::Unknown(said)) => row(&what, "note", said, "", "keys"),
-        Ok(Verdict::Wrong(said)) => row(&what, "bad", said, "Replace the key.", "keys"),
-        Err(e) => row(&what, "bad", e, "Paste the key again.", "keys"),
+        Ok(Verdict::Works(said)) => row(&what, "ok", said, "", page),
+        Ok(Verdict::Unknown(said)) => row(&what, "note", said, "", page),
+        Ok(Verdict::Wrong(said)) => row(&what, "bad", said, "Replace the key.", page),
+        Err(e) => row(&what, "bad", e, "Paste the key again.", page),
     }]
 }
 

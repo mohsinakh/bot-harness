@@ -134,10 +134,23 @@ Bots run only while the app is running and the computer is awake. Closing the wi
 ⌘Q on a Mac, or the icon in the tray on Windows and Linux. If your Linux desktop shows no tray icons, open the app again to
 get the window back.
 
+## From your phone, through Telegram
+
+Off until you turn it on: **Connections**, **Phone**, **Telegram**. The app then shows two steps: paste the token of a new Telegram
+bot, which @BotFather gives you, and scan a code with your phone. Each of your bots gets a topic in that Telegram chat.
+
+- **It goes through Telegram.** What you write on the phone, the answers and the results of scheduled runs pass through
+  Telegram's servers and stay in your Telegram chat. Chats with Telegram bots are not end-to-end encrypted. What you write in the
+  app itself stays out of Telegram.
+- Only the phone that scanned the code can write to your bots. Whoever can open your Telegram account can use them too.
+- Keys are only entered on the computer. One that is typed into Telegram is not used, and the app deletes the message there.
+- The computer has to be awake with the app open. Telegram keeps what you write for up to 24 hours.
+- Nothing on your computer is opened to the internet: the app asks Telegram for new messages.
+
 ## Your data
 
 Keys, bots and chats stay on your computer, in one folder. A key is sent only to its own service. What a bot reads goes to
-your language model when text has to be written or judged.
+your language model when text has to be written or judged. If you turn Telegram on, chats on the phone go through Telegram.
 
 | | |
 |---|---|

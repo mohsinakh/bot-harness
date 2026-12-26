@@ -96,4 +96,9 @@ keys and actions. An update that wants more is off until you agree again.
 
 **MCP servers** are added by address. Bots may use only the tools you tick.
 
+**Telegram** (`core/src/phone.rs`) is off until the user turns it on, and then runs two threads: one holds a question open at
+Telegram, the other sends what is new in the chats on disk. There is one paired account, everybody else is ignored without an
+answer. Only answers to messages from the phone and scheduled runs go out. `data/phone.json` holds how far both sides are, so a
+restart neither repeats nor loses a message, and turning it on never catches up on what was written while it was off.
+
 Gmail and Google sign-in are not in it yet.

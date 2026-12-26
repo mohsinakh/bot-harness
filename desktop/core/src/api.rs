@@ -19,6 +19,7 @@ use crate::home::{new_id, with_scope, Scope};
 use crate::llm::describe;
 use crate::models::{Bot, Kind, Plan, Role, Schedule, Status};
 use crate::net::own_server;
+use crate::phone::{Phone, PHONE_KEY};
 use crate::plan::{looks_like_secret, schedule_problems};
 use crate::scheduler::Scheduler;
 use crate::settings::{CustomServer, EngineKind, ModelChoice};
@@ -28,6 +29,11 @@ use crate::workers::Workers;
 
 const TOO_LONG: usize = 20_000;
 
+/// Kept with a message from the phone, so its answer goes there and the window can say where it came from.
+fn from_where(input: &Value) -> Value {
+    if input["from"] == "phone" { json!({"from": "phone"}) } else { json!({}) }
+}
+
 #[derive(Clone)]
 pub struct App(Arc<Parts>);
 
@@ -35,6 +41,7 @@ struct Parts {
     h: Harness,
     workers: Workers,
     scheduler: Scheduler,
+    phone: Phone,
 }
 
 type Out = Result<Value, String>;
@@ -42,7 +49,7 @@ type Out = Result<Value, String>;
 impl App {
     pub fn new(h: Harness) -> App {
         let workers = Workers::default();
-        App(Arc::new(Parts { scheduler: Scheduler::new(h.clone(), workers.clone()), workers, h }))
+        App(Arc::new(Parts { scheduler: Scheduler::new(h.clone(), workers.clone()), phone: Phone::new(&h.home), workers, h }))
     }
     pub fn harness(&self) -> &Harness {
         &self.0.h
@@ -53,12 +60,19 @@ impl App {
     pub fn busy(&self) -> bool {
         self.0.workers.any_busy()
     }
+    pub(crate) fn at_work(&self, bot_id: &str) -> bool {
+        self.0.workers.busy(bot_id)
+    }
+    pub(crate) fn phone(&self) -> &Phone {
+        &self.0.phone
+    }
 
     /// After the window is there: repairs what a restart cut off, then starts the schedules.
     pub fn start(&self) {
         self.recover();
         self.0.h.recover_mcp();
         self.0.scheduler.start();
+        self.phone_start();
         let h = self.harness().clone();
         std::thread::spawn(move || h.check_decider());
         self.learn_again();
@@ -200,7 +214,7 @@ impl App {
             // ----- bots -----
             "bots" => Ok(h.home.list_bots().iter().filter(|b| !self.0.workers.closed(&b.id)).map(|b| self.view(b)).collect::<Vec<_>>().into()),
             "bot" => Ok(self.view(&self.load(&text("id"), None)?)),
-            "create" => self.create(&text("purpose"), &text("name")),
+            "create" => self.create(&text("purpose"), &text("name"), from_where(&input)),
             "rename" => {
                 let mut bot = self.load(&text("id"), None)?;
                 let name = head(&text("name"), 60);
@@ -232,7 +246,7 @@ impl App {
                 let bot = self.load(&id, None)?;
                 Ok(json!({"messages": h.home.messages(&id, input["after"].as_u64().unwrap_or(0)), "busy": busy, "status": bot.status, "status_words": bot.status.words(), "status_detail": self.detail(&bot)}))
             }
-            "send" => self.send(&text("id"), &text("text")),
+            "send" => self.send(&text("id"), &text("text"), from_where(&input)),
             "stop" => {
                 let bot = self.load(&text("id"), None)?;
                 if self.0.workers.busy(&bot.id) {
@@ -308,6 +322,9 @@ impl App {
             }
             "key_remove" => {
                 h.remove_key(&text("name"))?;
+                if text("name") == PHONE_KEY {
+                    self.phone_key_changed();
+                }
                 self.learn_again();
                 Ok(json!({"key": h.key_row(&text("name"))}))
             }
@@ -440,6 +457,18 @@ impl App {
                 Ok(json!({"said": said, "decisions": self.decisions()}))
             }
 
+            // ----- the phone -----
+            "phone" => Ok(self.phone_state()),
+            "phone_on" => {
+                self.phone_switch(input["on"] == true);
+                Ok(self.phone_state())
+            }
+            "phone_link" => self.phone_link(),
+            "phone_forget" => {
+                self.phone_forget();
+                Ok(self.phone_state())
+            }
+
             "doctor" => Ok(json!(h.doctor())),
             "open" => {
                 let url = text("url");
@@ -454,7 +483,7 @@ impl App {
     }
 
     // ---------- bots ----------
-    fn create(&self, purpose: &str, name: &str) -> Out {
+    fn create(&self, purpose: &str, name: &str, from: Value) -> Out {
         let h = self.harness();
         if purpose.len() > TOO_LONG {
             return Err("That is too long. A few sentences are enough.".into());
@@ -465,7 +494,7 @@ impl App {
         let mut bot = Bot::new(new_id("bot"), name, purpose.into());
         h.home.save_bot(&mut bot)?;
         if leaked || !purpose.is_empty() {
-            h.home.add_message(&bot.id, Role::User, Kind::Text, if leaked { SECRET_PLACEHOLDER } else { purpose }, json!({}))?;
+            h.home.add_message(&bot.id, Role::User, Kind::Text, if leaked { SECRET_PLACEHOLDER } else { purpose }, from)?;
         }
         self.enqueue(&bot.id, None, move |h, b| {
             if leaked {
@@ -476,7 +505,7 @@ impl App {
         Ok(self.view(&bot))
     }
 
-    fn send(&self, id: &str, text: &str) -> Out {
+    fn send(&self, id: &str, text: &str, from: Value) -> Out {
         let h = self.harness();
         self.load(id, None)?;
         if text.is_empty() {
@@ -486,7 +515,7 @@ impl App {
             return Err("That message is too long.".into());
         }
         let leaked = looks_like_secret(text);
-        let stored = h.home.add_message(id, Role::User, Kind::Text, if leaked { SECRET_PLACEHOLDER } else { text }, json!({}))?;
+        let stored = h.home.add_message(id, Role::User, Kind::Text, if leaked { SECRET_PLACEHOLDER } else { text }, from)?;
         let (message, text) = (stored.clone(), text.to_string());
         self.enqueue(id, None, move |h, bot| match bot.status {
             Status::Ready if leaked => h.warn_secret(bot),
@@ -509,6 +538,7 @@ impl App {
         match info.kind.as_str() {
             "llm" => self.go_on_with_model(),
             "engine" => self.learn_again(),
+            "phone" => self.phone_key_changed(),
             _ => {}
         }
     }
