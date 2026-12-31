@@ -1,9 +1,9 @@
 // The pane on the right: the plan, the scripts and the log of the open bot.
 import { h, iconButton, button, busyButton, inShort, when } from "./dom.js";
 import { call } from "./api.js";
-import { app, bot, go, refresh } from "./main.js";
+import { app, bot, go, refresh, toast } from "./main.js";
 import { runAction } from "./chat.js";
-import { scheduleEditor, stepRow } from "./cards.js";
+import { scheduleEditor, sites, stepRow } from "./cards.js";
 
 const root = document.getElementById("pane");
 const TABS = { plan: "Plan", scripts: "Scripts", log: "Log" };
@@ -48,6 +48,11 @@ async function draw() {
   inside.scrollTop = scroll;
 }
 
+function webSwitch(b) {
+  const flip = h("input", { type: "checkbox", class: "switch", checked: !b.no_web, "aria-label": "It may look things up on the web", onchange: async () => { try { await call("bot_web", { id: b.id, on: flip.checked }); shown = ""; refresh(); } catch (e) { flip.checked = !flip.checked; toast(e.message); } } });
+  return flip;
+}
+
 function plan(b) {
   const p = b.plan;
   if (!p) return h("p", { class: "note" }, "There is no plan yet.");
@@ -67,7 +72,8 @@ function plan(b) {
     ready ? [times.element, h("div", { class: "acts", style: "margin-top:8px" }, busyButton("Save times", async () => { try { await call("schedules", { id: b.id, schedules: times.value() }); said.className = "said good"; said.textContent = "Saved."; shown = ""; refresh(); } catch (e) { said.className = "said bad"; said.textContent = e.message; } }, { class: "btn" }), said), next.length ? h("p", { class: "note" }, "Next: ", next.join("; ")) : null]
       : p.schedules.length ? p.schedules.map((s) => h("div", {}, `${inShort(p.actions.find((a) => a.name === s.action)?.description ?? s.action)}: ${s.enabled ? when(s) : "off"}`)) : h("p", { class: "note" }, "Only when you ask."),
     rest.length ? [h("h3", {}, "Settings"), rest.map((n) => h("div", { class: "job" }, h("div", {}, n.label), h("span", { class: "note", style: "overflow-wrap:anywhere;max-width:60%" }, n.value == null || n.value === "" ? "not set" : String(n.value)))), h("p", { class: "note" }, "To change one, tell the bot in the chat.")] : null,
-    secrets.length || p.hosts.length ? [h("h3", {}, "Access"), secrets.map((n) => h("div", { class: "job" }, h("div", {}, n.label), button("Connections", () => go("connections", null, "keys"), { class: "btn quiet" }))), h("div", { class: "hosts" }, p.hosts.map((x) => h("span", {}, x)))] : null,
+    secrets.length || p.hosts.length ? [h("h3", {}, "Access"), secrets.map((n) => h("div", { class: "job" }, h("div", {}, n.label), button("Connections", () => go("connections", null, "keys"), { class: "btn quiet" }))), sites(p.hosts)] : null,
+    ready ? [h("h3", {}, "Looking things up"), h("label", { class: "job" }, h("div", {}, "It may search the web and read pages to answer you", h("div", { class: "note" }, "Reading only. Your search words go to a search service, see Connections, Web.")), webSwitch(b))] : null,
     report.examples ? h("p", { class: "note", style: "margin-top:20px" }, `Learned from ${report.examples} example messages.`) : null];
 }
 
@@ -83,6 +89,8 @@ const LINES = {
   "run.start": (d) => `Started ${d.action}`, "run.end": (d) => `Finished ${d.action}, ${d.items ?? 0} items${d.error ? `. ${d.error}` : ""}`, "run.step": (d) => `Step ${d.file ?? "LLM"}: ${d.items_in ?? 0} items in, ${d.items_out ?? 0} out`,
   "route.decide": (d) => `First look: ${d.decision?.label ?? "?"}${d.decision?.confidence == null ? "" : `, ${Math.round(d.decision.confidence * 100)}% sure`}`, "route.final": (d) => `Chosen: ${d.label ?? "?"}, by ${d.by ?? "?"}`,
   "decide.call": (d) => `Asked ${d.engine === "jev" ? "Jev" : "Laya"}, ${d.states ?? 1} ${d.states > 1 ? "messages" : "message"}, ${Math.round(d.ms ?? 0)} ms`,
+  "web.search": (d) => `Searched for “${d.query}” with ${d.by}: ${d.ok ? `${d.found} found` : d.error}`, "web.read": (d) => `Read ${d.url}${d.ok ? "" : `: ${d.error}`}`, "web.elsewhere": (d) => `${d.by} opened ${d.url}${d.ok ? "" : `: ${d.error}`}`,
+  "look.round": (d) => (d.next?.length ? `Round ${d.round}, wants ${d.next.join("; ")}` : `Round ${d.round}, has the answer`), "look.end": (d) => `Looking up ended after ${d.calls} requests and ${d.sources} sources${d.error ? `. ${d.error}` : ""}`,
   "setup.phase": (d) => `Set-up: ${d.phase}`, error: (d) => `Error: ${d.error ?? ""}`,
 };
 const WORDS = { "setup.plan_check": "Plan checked", "setup.script_check": "Script checked for safety", "setup.examples": "Example messages written", "setup.verified": "Test run looked at", "setup.ready": "Ready", "setup.confirm": "Plan confirmed", "route.train": "Learned which message needs which action" };

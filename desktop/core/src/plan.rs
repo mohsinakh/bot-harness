@@ -94,12 +94,13 @@ fn tidy(v: Value) -> Value {
     }
     for step in d.get_mut("actions").and_then(Value::as_array_mut).into_iter().flatten().filter_map(|a| a["steps"].as_array_mut()).flatten().filter_map(Value::as_object_mut) {
         if !step.contains_key("kind") {
-            let kind = if step.contains_key("file") { "script" } else if step.contains_key("action") { "use" } else { "llm" };
+            let kind = if step.contains_key("file") { "script" } else if step.contains_key("action") { "use" } else if step.contains_key("task") { "research" } else { "llm" };
             step.insert("kind".into(), kind.into());
         }
         let known: &[&str] = match step["kind"].as_str() {
             Some("script") => &["kind", "file", "purpose", "effect", "only_ok"],
             Some("use") => &["kind", "action", "with", "effect", "only_ok"],
+            Some("research") => &["kind", "task"],
             _ => &["kind", "instructions", "output_fields"],
         };
         step.retain(|k, v| known.contains(&k.as_str()) && !v.is_null());
@@ -135,9 +136,10 @@ fn plan_schema() -> (Value, Value) {
             "purpose": text("exactly what the file must do and return"), "effect": effect, "only_ok": {"type": "boolean"}}},
         "LlmStep": {"type": "object", "required": ["kind", "instructions", "output_fields"], "properties": {"kind": {"const": "llm"}, "instructions": {"type": "string", "minLength": 1},
             "output_fields": {"type": "object", "additionalProperties": {"type": "string"}, "description": "field name to what it holds"}}},
+        "ResearchStep": {"type": "object", "required": ["kind", "task"], "properties": {"kind": {"const": "research"}, "task": text("what to find out and report")}},
         "Action": {"type": "object", "required": ["name", "description", "steps"], "properties": {"name": {"type": "string", "pattern": NAME}, "description": {"type": "string", "minLength": 1},
             "args": {"type": "array", "items": {"$ref": "#/$defs/Arg"}},
-            "steps": {"type": "array", "minItems": 1, "items": {"anyOf": [{"$ref": "#/$defs/UseStep"}, {"$ref": "#/$defs/ScriptStep"}, {"$ref": "#/$defs/LlmStep"}]}}}},
+            "steps": {"type": "array", "minItems": 1, "items": {"anyOf": [{"$ref": "#/$defs/UseStep"}, {"$ref": "#/$defs/ScriptStep"}, {"$ref": "#/$defs/LlmStep"}, {"$ref": "#/$defs/ResearchStep"}]}}}},
         "Schedule": {"type": "object", "required": ["action"], "properties": {"action": {"type": "string"}, "every_minutes": {"type": "integer"}, "daily_at": text("HH:MM"),
             "args": {"type": "object", "additionalProperties": {}}, "enabled": {"type": "boolean"}}},
     });
@@ -414,6 +416,7 @@ impl Harness {
             for s in &mut a.steps {
                 match s { // nothing the LLM rejected may ever be written
                     Step::Llm(_) => judged = true,
+                    Step::Research(_) => {}
                     Step::Script(s) => s.only_ok = judged && (s.only_ok || s.effect == Effect::Write),
                     Step::Use(s) => {
                         let c = s.action.split_once('.').and_then(|(id, name)| Some((connectors.iter().find(|c| c.manifest.id == id && c.usable())?, name)));
@@ -465,7 +468,7 @@ impl Harness {
             }
         }
         approve_setting_hosts(plan);
-        let uses_llm = plan.actions.iter().flat_map(|a| &a.steps).any(Step::is_llm);
+        let uses_llm = plan.actions.iter().flat_map(|a| &a.steps).any(|s| s.is_llm() || s.is_research());
         let private = plan.needs.iter().any(|n| matches!(n.kind, NeedKind::Secret | NeedKind::Folder));
         plan.assumptions = crate::prompts::without_note(&plan.assumptions);
         plan.assumptions.extend(note.filter(|_| uses_llm || private));
@@ -534,6 +537,18 @@ impl Harness {
                     Step::Llm(l) if regex::Regex::new(r"\{[a-z][a-z0-9_.]*\}").expect("a pattern").is_match(&l.instructions) => out.push(format!(
                         "The llm step of {} fills a pattern with fields. If that is all it does, drop the step: results are shown in the chat by themselves, and a script joins texts for a file. If it really judges or writes something, say what, without {{}}", a.name)),
                     Step::Llm(_) => {}
+                    Step::Research(r) => {
+                        if !self.connector(crate::connectors::WEB_ID).is_some_and(|c| c.usable()) {
+                            out.push("a research step needs the connector web, which is switched off. Use ready actions or scripts".into());
+                        }
+                        let with = serde_json::Map::from_iter([("task".to_string(), r.task.clone().into())]);
+                        for x in references(&with).iter().filter(|x| match x.strip_prefix("settings.") {
+                            Some(k) => !plan.needs_of(NeedKind::Setting).any(|n| n.key == k),
+                            None => !a.args.iter().any(|arg| arg.name == **x),
+                        }) {
+                            out.push(format!("${x} in the research step of {} names nothing: it must be an arg of the action or a setting, written $settings.key", a.name));
+                        }
+                    }
                 }
             }
             for x in a.args.iter().filter(|x| !x.default.is_null()) {
@@ -655,6 +670,7 @@ pub fn unused_settings<'p>(plan: &'p Plan, sources: &[(String, String)]) -> Vec<
         match s {
             Step::Llm(l) => used += &format!("\n{}", l.instructions),
             Step::Use(u) => used += &format!("\n{}", json!(u.with)),
+            Step::Research(r) => used += &format!("\n{}", r.task),
             Step::Script(_) => {}
         }
     }
@@ -752,6 +768,9 @@ pub fn all_hosts(h: &Harness, plan: &Plan) -> Vec<String> {
     for s in plan.actions.iter().flat_map(|a| &a.steps) {
         if let Step::Use(u) = s {
             out.extend(h.connector_action(&u.action).into_iter().flat_map(|(c, _)| c.manifest.hosts));
+        }
+        if s.is_research() {
+            out.push(crate::connectors::ANYWHERE.into());
         }
     }
     for t in &plan.tools {

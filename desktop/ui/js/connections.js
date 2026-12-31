@@ -154,7 +154,7 @@ function connectorDetails(c) {
   const remove = c.shipped ? null : button("Remove", () => ask(remove, `Remove ${c.name}? ${botsOf(c)}`, "Remove", async () => { await reload(await call("connector_remove", { id: c.id })); }), { class: "btn quiet danger" });
   return [agree,
     h("div", {}, c.actions.map((a) => h("div", { class: "tool", style: "grid-template-columns:1fr" }, h("div", {}, a.about, a.effect === "write" ? [" ", h("span", { class: "tag" }, "changes things")] : null)))),
-    h("div", { class: "note" }, "Websites: ", h("code", {}, c.hosts.join(", "))),
+    h("div", { class: "note" }, "Websites: ", c.hosts.includes("*") ? "any public website, reading only. Never this computer or your home network." : h("code", {}, c.hosts.join(", "))),
     c.fields.map((f) => (f.secret === false ? h("div", { class: "secret" }, (() => { const i = h("input", { class: "field", value: f.value ?? "", placeholder: f.label, "aria-label": f.label, onchange: () => call("connector_value", { id: c.id, name: f.name, value: i.value }).then(reload, (e) => toast(e.message)) }); return i; })())
       : h("div", { class: "need" }, h("b", {}, f.label, f.required ? "" : " (optional)"), aboutKey(f), secretField(f, async () => { await refresh(); await reload(); }), f.set ? h("div", { class: `state ${f.status}` }, f.said || STATE[f.status]) : null))),
     c.on ? h("div", { class: "acts" }, busyButton("Test", async () => { said.className = "said"; said.textContent = "Asking the website…"; try { said.textContent = (await call("connector_test", { id: c.id })).said; said.className = "said good"; } catch (e) { said.className = "said bad"; said.textContent = e.message; } }, { class: "btn" }), remove) : remove && h("div", { class: "acts" }, remove), said,
@@ -169,15 +169,28 @@ async function addConnector(anchor) {
 }
 
 // ---------- MCP servers ----------
+/** Free ones that need no sign-in. All were asked on 31 December 2026. */
+const FREE = [
+  ["DeepWiki", "https://mcp.deepwiki.com/mcp", "Explains any public GitHub project and answers questions about its code."],
+  ["Context7", "https://mcp.context7.com/mcp", "Current documentation of programming libraries."],
+  ["Hugging Face", "https://huggingface.co/mcp", "Searches models, datasets and papers."],
+  ["Microsoft Learn", "https://learn.microsoft.com/api/mcp", "The documentation of Microsoft and Azure."],
+  ["Kiwi.com", "https://mcp.kiwi.com", "Searches flights and their prices."],
+];
 let waiting;
 function drawServers() {
   const url = h("input", { class: "field", placeholder: "https://mcp.example.com/mcp", "aria-label": "Address of an MCP server", spellcheck: false });
   const said = h("div", { class: "said bad", role: "status" });
   const add = busyButton("Add", async () => { if (!url.value.trim()) return; try { const a = await call("mcp_add", { url: url.value }); openRows.add(`mcp-${a.id}`); await reload(); } catch (e) { said.textContent = e.message; } }, { class: "btn" });
   url.addEventListener("keydown", (e) => { if (e.key === "Enter") add.click(); });
-  page.groups.mcp.replaceChildren(...data.mcp.map((s) => row(`mcp-${s.id}`, { name: s.name, about: s.url, state: s.status, word: s.status === "works" ? `${s.tools.filter((t) => t.allowed).length} of ${s.tools.length} tools ticked` : STATE[s.status], more: () => serverDetails(s) })), h("div", { class: "need", style: "padding-top:12px" }, h("div", { class: "secret" }, url, add), said));
+  page.groups.mcp.replaceChildren(...data.mcp.map((s) => row(`mcp-${s.id}`, { name: s.name, about: s.url, state: s.status, word: s.status === "works" ? `${s.tools.filter((t) => t.allowed).length} of ${s.tools.length} tools ticked` : STATE[s.status], more: () => serverDetails(s) })), h("div", { class: "need", style: "padding-top:12px" }, h("div", { class: "secret" }, url, add), said), suggestions(said));
   clearTimeout(waiting);
   if (data.mcp.some((s) => s.status === "signing_in")) waiting = setTimeout(() => page && reload(), 1500);
+}
+function suggestions(said) {
+  const left = FREE.filter(([, url]) => !data.mcp.some((s) => s.url === url));
+  return left.length ? h("details", { class: "steps" }, h("summary", {}, icon("chevron", 13), "Free ones that need no sign-in"), left.map(([name, url, about]) => h("div", { class: "job" }, h("div", {}, name, h("div", { class: "note" }, `${about} Questions go to ${new URL(url).host}.`)),
+    busyButton("Add", async () => { try { const a = await call("mcp_add", { url, name, tick: true }); openRows.add(`mcp-${a.id}`); await reload(); } catch (e) { said.textContent = e.message; } }, { class: "btn" })))) : "";
 }
 function serverDetails(s) {
   const said = h("div", { class: `said ${s.status === "fails" ? "bad" : ""}` }, s.said);

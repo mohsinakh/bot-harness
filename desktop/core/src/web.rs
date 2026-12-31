@@ -297,7 +297,7 @@ impl Reach {
             let time = deadline.saturating_duration_since(Instant::now()).clamp(Duration::from_secs(1), Duration::from_secs(REQUEST_SECONDS));
             let request = Request {
                 method: method.clone(), url: self.unmask(u.as_str(), &here).map_err(no)?, headers: headers.clone(),
-                body: body.clone().map(String::into_bytes), timeout: time, limit: MAX_BYTES, until: None,
+                body: body.clone().map(String::into_bytes), timeout: time, limit: MAX_BYTES, until: None, public: false,
             };
             let r = self.net.send(&request).map_err(|e| match e.kind {
                 Trouble::TooBig => no(Fault::Fatal(format!("{} is larger than {} MB.", show(u.as_str()), MAX_BYTES / 1_000_000))),
@@ -446,7 +446,7 @@ fn or_none(text: &str) -> &str {
 }
 
 /// Text in the character set the server names. Unknown ones are read as UTF-8, Latin-1 is common enough to be handled.
-fn decode(r: &Response) -> String {
+pub(crate) fn decode(r: &Response) -> String {
     let kind = r.header("content-type").unwrap_or("").to_lowercase();
     if kind.contains("iso-8859-1") || kind.contains("windows-1252") {
         if std::str::from_utf8(&r.body).is_err() {

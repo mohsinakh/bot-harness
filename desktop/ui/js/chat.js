@@ -1,5 +1,5 @@
 // One bot: its messages, the cards that wait for the user, and the prompt box.
-import { h, icon, iconButton, button, busyButton, markdown, popover, closePopover, seconds, inShort } from "./dom.js";
+import { h, icon, iconButton, button, busyButton, link, markdown, popover, closePopover, seconds, inShort } from "./dom.js";
 import { call } from "./api.js";
 import { app, ask, bot, go, markSeen, refresh, sideToggle, toast } from "./main.js";
 import { composer } from "./compose.js";
@@ -163,11 +163,13 @@ function trouble(m) {
 }
 
 // ---------- how a message was handled ----------
+/** One search, page or tool of an answer that was looked up. */
+const looked = (x) => h("li", { class: x.ok ? "" : "bad" }, x.what === "search" ? `Searched “${x.text}”${x.ok ? `, ${x.found} found by ${x.by}` : ""}` : x.what === "read" && x.url ? link(x.text || x.url, x.url) : x.text, x.by && x.what === "read" ? h("span", { class: "note" }, ` through ${x.by}`) : null, x.ok ? null : `: ${x.why ?? "failed"}`);
 const WHO = { jev: "Jev", laya: "Laya", letters: "the built-in classifier", llm: "the LLM" };
 function how(m) {
   const d = m.data;
   if (!d.run_id) return null;
-  const what = d.final && d.final !== "llm_answer" ? d.final : d.action;
+  const what = d.final === "look_up" ? "Looked it up on the web" : d.final && d.final !== "llm_answer" ? d.final : d.action;
   const by = d.decided_by;
   const sure = d.route && by === d.route.source ? `, ${Math.round(d.route.confidence * 100)}% sure` : "";
   const line = d.trigger === "schedule" ? `${what}, by its schedule`
@@ -186,6 +188,7 @@ function how(m) {
     list = h("dl", {}, row("First look", r && r.source !== "none" ? `${WHO[r.source] ?? r.source} in ${seconds(r.ms)}: ${top || r.label}` : ""),
       row("Then", r && !r.sure ? "not sure enough, so the LLM picked" : d.checked ? "the action changes something, so the LLM had to agree" : d.corrected ? "the LLM noticed that an action was needed after all" : ""),
       row("Ran", d.scripts?.map((s) => `${s.file}${s.ok ? "" : " (failed)"}, ${seconds(s.ms)}`).join("; ")),
+      row("Looked at", d.looked?.length ? h("ul", { class: "looked" }, d.looked.map(looked)) : ""),
       row("LLM", d.llm?.calls ? `${d.llm.calls} ${d.llm.calls === 1 ? "call" : "calls"}, ${Math.round(d.llm.prompt_tokens ?? 0).toLocaleString()} tokens in, ${Math.round(d.llm.completion_tokens ?? 0).toLocaleString()} out, ${seconds(d.llm.ms ?? 0)}${usd ? `, $${usd < 0.01 ? usd.toFixed(5) : usd.toFixed(3)}` : ""}` : "not used"),
       row("Log", h("a", { href: "#", onclick: (e) => { e.preventDefault(); pane.show("log", { run_id: d.run_id }); } }, "every step of this answer")));
     toggle.after(list);

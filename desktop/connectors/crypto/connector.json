@@ -1,0 +1,12 @@
+{
+  "id": "crypto", "name": "Crypto prices", "version": "1.0.0", "about": "Prices of coins from CoinGecko. Without a key a few requests per minute.",
+  "hosts": ["api.coingecko.com"],
+  "test": {"action": "prices", "with": {"coins": "bitcoin"}},
+  "actions": [
+    {"name": "prices", "about": "The price now of one or more coins, and how it changed.", "gives": "id, title, symbol, price, currency, change_24h and change_7d (percent), market_cap, updated, url",
+     "args": [
+       {"name": "coins", "type": "string", "description": "names or symbols, separated by commas, such as bitcoin, ETH", "required": true},
+       {"name": "currency", "type": "string", "description": "usd, inr, eur or another", "default": "usd"}]}
+  ],
+  "examples": ["Tell me every morning how Bitcoin and Ethereum moved"]
+}

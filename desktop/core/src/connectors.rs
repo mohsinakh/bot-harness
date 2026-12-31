@@ -1,6 +1,6 @@
 //! Connectors: a folder with connector.json (what it is, which websites and keys it needs, what it can do) and
 //! connector.js (one function per action). The code runs in the same sandbox as a bot's scripts, so it reaches only the
-//! websites in its manifest. Six come with the app, the user can add more.
+//! websites in its manifest. Some come with the app, the user can add more. One of them, "web", is written in Rust.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -20,7 +20,16 @@ use crate::web::{host_problem, Reach, Secret};
 macro_rules! shipped {
     ($($id:literal),*) => { &[$((include_str!(concat!("../../connectors/", $id, "/connector.json")), include_str!(concat!("../../connectors/", $id, "/connector.js")))),*] };
 }
-const SHIPPED: &[(&str, &str)] = shipped!("hackernews", "news", "weather", "wikipedia", "exchange", "github");
+const SHIPPED: &[(&str, &str)] = shipped!("hackernews", "news", "weather", "wikipedia", "exchange", "github", "papers", "stackexchange", "crypto");
+/// Its actions are part of the app (search.rs), because they open any public page. No connector from outside can do that.
+const WEB: &str = include_str!("../../connectors/web/connector.json");
+pub const WEB_ID: &str = "web";
+/// Stands for every public website.
+pub const ANYWHERE: &str = "*";
+
+fn is_shipped(id: &str) -> bool {
+    id == WEB_ID || SHIPPED.iter().any(|s| shipped_id(s.0) == id)
+}
 
 /// Something the user fills in, with a link to where it is found.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -179,7 +188,7 @@ impl Harness {
 
     fn change_connector(&self, id: &str, change: impl FnOnce(&mut Row)) -> Result<(), String> {
         let mut rows = self.connector_rows();
-        change(rows.entry(id.into()).or_insert_with(|| Row { on: SHIPPED.iter().any(|s| shipped_id(s.0) == id), ..Row::default() }));
+        change(rows.entry(id.into()).or_insert_with(|| Row { on: is_shipped(id), ..Row::default() }));
         self.home.write_json(&self.home.data().join("connectors.json"), &rows).map_err(|e| e.to_string())
     }
 
@@ -200,6 +209,8 @@ impl Harness {
         };
         static READ: std::sync::OnceLock<Vec<Manifest>> = std::sync::OnceLock::new();
         let manifests = READ.get_or_init(|| SHIPPED.iter().map(|(m, s)| read(m, s).expect("the shipped connectors are right")).collect());
+        static OWN: std::sync::OnceLock<Manifest> = std::sync::OnceLock::new();
+        add(OWN.get_or_init(|| serde_json::from_str(WEB).expect("the connector web is right")).clone(), String::new(), true);
         for (manifest, (_, source)) in manifests.iter().zip(SHIPPED) {
             add(manifest.clone(), source.to_string(), true);
         }
@@ -217,7 +228,7 @@ impl Harness {
     /// Copies a connector into the app, turned off. An update keeps what the user agreed to and asks about the rest.
     pub fn add_connector(&self, folder: &Path) -> Result<Connector, String> {
         let (m, source) = read_folder(folder)?;
-        if SHIPPED.iter().any(|s| shipped_id(s.0) == m.id) {
+        if is_shipped(&m.id) {
             return Err(format!("The app already comes with a connector called {}.", m.id));
         }
         let taken = |f: &&Field| self.catalogue().by_key(&f.key).is_some() || self.connectors().iter().any(|c| c.manifest.id != m.id && c.manifest.fields.iter().any(|g| g.key == f.key))
@@ -287,6 +298,9 @@ impl Harness {
             Ok((_, missing)) if !missing.is_empty() => return fail(format!("{name} needs: {}.", missing.iter().map(|m| m.name.as_str()).collect::<Vec<_>>().join(", "))),
             Ok((args, _)) => args,
         };
+        if c.manifest.id == WEB_ID {
+            return self.web_action(&a.name, &args, data, until);
+        }
         sandbox::run(Job {
             file: format!("{}.js", c.manifest.id),
             function: a.name.clone(),
@@ -319,6 +333,15 @@ impl Harness {
         let trial = c.manifest.test.clone();
         let a = c.manifest.action(&trial.action).ok_or("Its test names an action that is not there.")?.clone();
         let args = crate::args::complete(&a.args, &trial.with, self.today())?.0;
+        if id == WEB_ID {
+            return match try_key {
+                Some((key, value)) => self.try_search_key(key, value),
+                None => {
+                    self.resting.lock().unwrap().clear();
+                    self.web_search(&plain(&args["query"]), None, 3, Duration::from_secs(40)).map(|f| format!("{} answered with {} pages.", f.by, f.hits.len()))
+                }
+            };
+        }
         let reach = self.connector_reach(&c, Effect::Read, false, Duration::from_secs(20), try_key);
         let r = sandbox::run(Job { file: format!("{id}.js"), function: a.name, args, data: Map::new(), settings: c.values.clone(), state: Map::new(), reach, tools: vec![],
             call_tool: Arc::new(|_, _, _| Err("not here".into())), source: c.source.clone() });

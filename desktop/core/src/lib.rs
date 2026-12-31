@@ -3,6 +3,7 @@
 //! A small decision model picks what a message needs, fixed scripts act, and the LLM only writes text and builds bots.
 //! Everything outside this process goes through one door, `net::Net`, so the tests can stand in for all of it.
 
+pub mod agent;
 pub mod api;
 pub mod app;
 pub mod args;
@@ -27,12 +28,14 @@ pub mod net;
 pub mod phone;
 pub mod plan;
 pub mod prompts;
+pub mod reader;
 pub mod reference;
 pub mod results;
 pub mod router;
 pub mod sandbox;
 pub mod scheduler;
 pub mod schema;
+pub mod search;
 pub mod settings;
 pub mod text;
 pub mod web;

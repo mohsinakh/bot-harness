@@ -130,8 +130,12 @@ Innovations (Apache-2.0). The messages by real people come from
 To change a bot that is ready, tell it what should be different from now on, such as "always add a one-line summary". It shows the
 changed plan. Until you confirm it the bot works as before, and "cancel" leaves it like that.
 
-Under **Connections** you can also turn on ready connectors (Hacker News, News, Weather, Wikipedia, Exchange rates,
-GitHub), add MCP servers by address, and run a health check.
+Under **Connections** you can also turn on ready connectors (Web, Hacker News, News, Weather, Wikipedia, Exchange rates,
+GitHub, Papers, Stack Exchange, Crypto prices), add MCP servers by address, and run a health check.
+
+A bot can also look things up: ask it something that none of its actions covers, and it searches the web, reads the pages, follows
+links and answers with its sources. This needs no key. Your search words then go to a search service (Exa, Parallel or Keenable, or
+the one whose key you add under **Connections**, **Web**). To turn it off, use the switch in the bot's **Plan**, or turn off **Web**.
 
 Bots run only while the app is running and the computer is awake. Closing the window keeps the app running. To quit, use
 ⌘Q on a Mac, or the icon in the tray on Windows and Linux. If your Linux desktop shows no tray icons, open the app again to

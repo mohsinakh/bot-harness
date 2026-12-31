@@ -73,6 +73,9 @@ pub fn did_something(data: &Data) -> bool {
     if skipped(data).iter().any(|s| s["failed"] == true) {
         return true;
     }
+    if data.get("answer").is_some_and(truthy) {
+        return true;
+    }
     if data.contains_key("items") {
         return !items(data).is_empty();
     }
@@ -87,8 +90,10 @@ fn detail(text: &str) -> String {
 /// The results as plain text, for scheduled runs, button runs and when the LLM is not available.
 pub fn render(data: &Data) -> String {
     let limit = 10;
-    let mut lines = Vec::new();
-    let found = items(data);
+    // What a research step wrote. It names its sources itself.
+    let answer = data.get("answer").and_then(Value::as_str).filter(|a| !a.is_empty());
+    let mut lines: Vec<String> = answer.map(String::from).into_iter().collect();
+    let found = if answer.is_some() { &[] } else { items(data) };
     for item in found.iter().take(limit) {
         let details = DETAIL.iter().filter_map(|k| item.get(*k)).filter(|v| truthy(v)).take(2).map(|v| detail(&plain(v)));
         lines.push(std::iter::once(format!("• {}", title(item))).chain(details).collect::<Vec<_>>().join(" — "));
@@ -102,7 +107,7 @@ pub fn render(data: &Data) -> String {
         lines.push(format!("… and {} more", found.len() - limit));
     }
     for (k, v) in data {
-        if k != "items" && k != "skipped" && !is_empty(v) {
+        if k != "items" && k != "skipped" && !(answer.is_some() && (k == "answer" || k == "count")) && !is_empty(v) {
             lines.push(format!("{k}: {}", short(&plain(v), 400)));
         }
     }

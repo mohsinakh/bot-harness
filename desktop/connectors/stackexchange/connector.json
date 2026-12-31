@@ -1,0 +1,13 @@
+{
+  "id": "stackexchange", "name": "Stack Exchange", "version": "1.0.0", "about": "Questions and answers from Stack Overflow and its sister sites. Without a key 300 requests a day.",
+  "hosts": ["api.stackexchange.com"],
+  "test": {"action": "search", "with": {"query": "rust borrow checker", "limit": 2}},
+  "actions": [
+    {"name": "search", "about": "Questions about programming, computers, maths and other fields, each with its best answer.", "gives": "id, title, text (question and best answer), url, score, answers, tags, published",
+     "args": [
+       {"name": "query", "type": "string", "description": "the problem in a few words", "required": true},
+       {"name": "site", "type": "string", "description": "stackoverflow, superuser, serverfault, askubuntu, unix, math, cooking, travel, diy or another site", "default": "stackoverflow"},
+       {"name": "limit", "type": "integer", "description": "how many questions", "default": 5}]}
+  ],
+  "examples": ["Search Stack Overflow for my error message"]
+}

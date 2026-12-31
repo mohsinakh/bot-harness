@@ -1,0 +1,31 @@
+{
+  "id": "web", "name": "Web", "version": "1.0.0",
+  "about": "Searches the web and reads public pages. It works without a key: the search words then go to Exa, Parallel or Keenable, which let programs search for free up to a limit. With a key below, that service is asked first.",
+  "hosts": ["*"],
+  "fields": [
+    {"key": "TAVILY_API_KEY", "label": "Tavily", "required": false, "help": "https://app.tavily.com/home", "how": "Sign up, no card needed. The key is on the first page and starts with tvly-."},
+    {"key": "BRAVE_API_KEY", "label": "Brave Search", "required": false, "help": "https://api-dashboard.search.brave.com/app/keys", "how": "Choose a plan for the Search API, then make a key."},
+    {"key": "SEARXNG_URL", "label": "Address of your own SearXNG", "secret": false, "required": false, "how": "Its settings must allow the format json."}
+  ],
+  "test": {"action": "search", "with": {"query": "weather in Paris", "limit": 3}},
+  "actions": [
+    {"name": "search", "about": "Searches the whole web. Best for anything that no other action covers.", "gives": "id, title, link, source, published, text (what the page says about it, a few paragraphs)",
+     "args": [
+       {"name": "query", "type": "string", "description": "what to search for, as a person would type it", "required": true},
+       {"name": "days", "type": "integer", "description": "only pages of the last days"},
+       {"name": "limit", "type": "integer", "description": "how many pages", "default": 8}]},
+    {"name": "read", "about": "Reads one public web page or PDF.", "gives": "id, title, link, published, text, links",
+     "args": [
+       {"name": "url", "type": "string", "description": "the address", "required": true},
+       {"name": "find", "type": "string", "description": "what to look for; then only the passages about it come back"}]},
+    {"name": "read_items", "about": "Opens the link of every item of the step before and adds the text of that page, for an llm step after it. Never the first step.", "gives": "all fields of the incoming items, and text, read (true or false)",
+     "args": [
+       {"name": "find", "type": "string", "description": "what to look for on the pages"},
+       {"name": "limit", "type": "integer", "description": "how many items to open, at most 30", "default": 10}]},
+    {"name": "feed", "about": "The newest entries of any website that has an RSS or Atom feed, such as a blog or a newspaper.", "gives": "id, title, link, published, summary",
+     "args": [
+       {"name": "url", "type": "string", "description": "the address of the feed or of the website", "required": true},
+       {"name": "limit", "type": "integer", "description": "how many entries", "default": 15}]}
+  ],
+  "examples": ["Every Monday tell me what is new in battery research"]
+}

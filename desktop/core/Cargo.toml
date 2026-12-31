@@ -22,6 +22,7 @@ rquickjs = { version = "0.15", default-features = false, features = ["std"] }
 quick-xml = "0.38"
 qrcodegen = "1.8"
 dirs = "6"
+dom_smoothie = "0.20"
 oxc_allocator = "0.158"
 oxc_ast = "0.158"
 oxc_ast_visit = "0.158"

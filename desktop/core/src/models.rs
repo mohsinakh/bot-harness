@@ -179,6 +179,14 @@ pub struct LlmStep {
     pub output_fields: BTreeMapOrdered,
 }
 
+/// Searches the web, reads pages, follows links and uses reading tools until the task is answered. See agent.rs.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ResearchStep {
+    /// What to find out, with "$name" and "$settings.key" as in a use step.
+    pub task: String,
+}
+
 /// Field name to description, in the order the plan gave.
 pub type BTreeMapOrdered = serde_json::Map<String, Value>;
 
@@ -188,11 +196,15 @@ pub enum Step {
     Script(ScriptStep),
     Use(UseStep),
     Llm(LlmStep),
+    Research(ResearchStep),
 }
 
 impl Step {
     pub fn writes(&self) -> bool {
         matches!(self, Step::Script(ScriptStep { effect: Effect::Write, .. }) | Step::Use(UseStep { effect: Effect::Write, .. }))
+    }
+    pub fn is_research(&self) -> bool {
+        matches!(self, Step::Research(_))
     }
     pub fn is_llm(&self) -> bool {
         matches!(self, Step::Llm(_))
@@ -201,7 +213,7 @@ impl Step {
         match self {
             Step::Script(s) => s.only_ok,
             Step::Use(s) => s.only_ok,
-            Step::Llm(_) => false,
+            Step::Llm(_) | Step::Research(_) => false,
         }
     }
     /// The file or connector action, as the user sees it.
@@ -209,7 +221,7 @@ impl Step {
         match self {
             Step::Script(s) => Some(&s.file),
             Step::Use(s) => Some(&s.action),
-            Step::Llm(_) => None,
+            Step::Llm(_) | Step::Research(_) => None,
         }
     }
     pub fn word(&self) -> &'static str {
@@ -217,6 +229,7 @@ impl Step {
             Step::Script(_) => "script",
             Step::Use(_) => "use",
             Step::Llm(_) => "llm",
+            Step::Research(_) => "research",
         }
     }
 }
@@ -302,7 +315,7 @@ impl Plan {
             }
             match a.steps.first() {
                 None => return Some(format!("action {:?} has no steps", a.name)),
-                Some(Step::Llm(_)) => return Some(format!("action {:?} must start with a script or use step", a.name)),
+                Some(Step::Llm(_)) => return Some(format!("action {:?} must start with a script, use or research step", a.name)),
                 _ => {}
             }
             for s in a.scripts() {
@@ -450,6 +463,9 @@ pub struct Bot {
     pub plan: Option<Plan>,
     #[serde(default)]
     pub router: Option<RouterSpec>,
+    /// The user does not want this bot to look things up on the web while it answers.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub no_web: bool,
     pub created_at: String,
     #[serde(default)]
     pub updated_at: String,

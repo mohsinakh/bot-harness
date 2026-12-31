@@ -4,8 +4,11 @@ import { call, pickFolder } from "./api.js";
 import { secretField, aboutKey } from "./secret.js";
 import { app, refresh } from "./main.js";
 
-export const stepRow = (s) => h("li", {}, icon(s.kind === "script" ? "code" : s.kind === "use" ? "plug" : "spark", 14),
-  h("span", {}, s.kind === "script" ? s.purpose : s.kind === "use" ? app.actions[s.action] ?? s.action : s.instructions, s.effect === "write" ? [" ", h("span", { class: "tag" }, "changes things")] : null));
+export const stepRow = (s) => h("li", {}, icon(s.kind === "script" ? "code" : s.kind === "use" ? "plug" : s.kind === "research" ? "search" : "spark", 14),
+  h("span", {}, s.kind === "script" ? s.purpose : s.kind === "use" ? app.actions[s.action] ?? s.action : s.kind === "research" ? `Looks this up on the web and writes one answer: ${s.task}` : s.instructions, s.effect === "write" ? [" ", h("span", { class: "tag" }, "changes things")] : null));
+
+/** Website names on a card. "*" stands for all public ones. */
+export const sites = (hosts) => h("div", { class: "hosts" }, hosts.map((x) => h("span", {}, x === "*" ? "any public website, reading only" : x)));
 
 /** Rows to edit when things run. `value()` gives them back. */
 export function scheduleEditor(plan, rows) {
@@ -64,7 +67,7 @@ export function planCard(m, live, id, after) {
     h("section", {}, h("h3", {}, "When it runs by itself"), times.element),
     inputs.length ? h("section", {}, h("h3", {}, "Settings"), inputs.map((i) => i.element)) : null,
     keys.length || hosts.length ? h("section", {}, h("h3", {}, "Access"), keys.map((k) => h("div", { class: "row" }, h("span", {}, k.label), h("span", { class: "note" }, k.set ? "you already added this key" : "I will ask for this key in the next step"))),
-      hosts.length ? h("div", { class: "row" }, h("span", {}, "Websites"), h("div", { class: "hosts" }, hosts.map((x) => h("span", {}, x)))) : null) : null,
+      hosts.length ? h("div", { class: "row" }, h("span", {}, "Websites"), sites(hosts)) : null) : null,
     plan.assumptions.length ? h("section", {}, h("h3", {}, "I assumed"), h("ul", { class: "plain" }, plan.assumptions.map((a) => h("li", {}, a)))) : null,
     h("section", { class: "foot" }, confirm, change ? busyButton("Keep it as it was", async () => { try { await call("send", { id, text: "cancel" }); after(); } catch (e) { said.textContent = e.message; } }, { class: "btn quiet" }) : null, h("span", { class: "note" }, "or write below what should be different"), said));
 }

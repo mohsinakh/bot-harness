@@ -553,7 +553,7 @@ fn said_error(server: &Server, e: &Value) -> String {
 }
 
 /// The answer to request 1, from plain JSON or from an event stream.
-fn message_of(r: &Response) -> Option<Value> {
+pub(crate) fn message_of(r: &Response) -> Option<Value> {
     let ours = |v: &Value| v["jsonrpc"] == "2.0" && (v.get("result").is_some() || v.get("error").is_some()) && (v["id"] == 1 || v["id"].is_null());
     if r.header("content-type").unwrap_or("").contains("text/event-stream") {
         return events(&r.text()).find(ours);
@@ -569,7 +569,7 @@ fn events(text: &str) -> impl Iterator<Item = Value> {
 }
 
 /// An event stream may stay open after the answer, so reading ends with it.
-fn answered(body: &[u8]) -> bool {
+pub(crate) fn answered(body: &[u8]) -> bool {
     let text = String::from_utf8_lossy(body);
     text.contains("data:") && (text.ends_with("\n\n") || text.ends_with("\r\n\r\n")) && events(&text).any(|v| v["id"] == 1 && (v.get("result").is_some() || v.get("error").is_some()))
 }

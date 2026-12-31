@@ -10,7 +10,9 @@ fn main() {
     let calls: Vec<(&str, Value)> = vec![("hackernews.front_page", json!({"limit": 3})), ("hackernews.search", json!({"query": "rust", "days": 7, "limit": 3})), ("news.headlines", json!({"limit": 3})),
         ("news.search", json!({"query": "monsoon", "days": 3, "limit": 3})), ("weather.forecast", json!({"place": "Pune", "days": 2})), ("wikipedia.search", json!({"query": "Taj Mahal", "limit": 2})),
         ("wikipedia.search", json!({"query": "ताज महल", "language": "hi", "limit": 1})), ("exchange.rates", json!({"from": "USD", "to": "INR,EUR", "amount": 10})), ("github.search_repositories", json!({"query": "tauri", "limit": 2})),
-        ("github.search_issues", json!({"query": "repo:tauri-apps/tauri is:issue tray", "limit": 2})), ("github.releases", json!({"repo": "tauri-apps/tauri", "limit": 2}))];
+        ("github.search_issues", json!({"query": "repo:tauri-apps/tauri is:issue tray", "limit": 2})), ("github.releases", json!({"repo": "tauri-apps/tauri", "limit": 2})),
+        ("papers.search", json!({"query": "sodium-ion battery cathodes", "limit": 2})), ("stackexchange.search", json!({"query": "rust borrow checker mutable twice", "limit": 2})), ("crypto.prices", json!({"coins": "bitcoin, ETH", "currency": "inr"})),
+        ("web.search", json!({"query": "tauri 2 release notes", "limit": 3})), ("web.read", json!({"url": "https://www.rust-lang.org/learn"})), ("web.feed", json!({"url": "https://blog.rust-lang.org", "limit": 2}))];
     let rows: Vec<_> = calls.into_iter().map(|(name, args)| {
         let h = h.clone();
         std::thread::Builder::new().stack_size(8 << 20).spawn(move || {

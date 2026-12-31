@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, RwLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use chrono::{DateTime, Local, NaiveDate};
 
@@ -11,7 +11,9 @@ use crate::catalogue::Catalogue;
 use crate::engine::Doing;
 use crate::home::Home;
 use crate::net::Net;
+use crate::reader::Page;
 use crate::router::Trained;
+use crate::search::{Engine, Hit};
 
 /// A handle; copies share everything.
 #[derive(Clone)]
@@ -42,6 +44,13 @@ pub struct Inner {
     pub doing: Mutex<HashMap<String, Doing>>,
     /// Why Jev or Laya did not answer the last time. Empty: it did, or was not asked yet.
     pub decider_trouble: Mutex<String>,
+    /// Pages and searches of the last minutes, so the same question does not go out twice.
+    pub pages: Mutex<Vec<(Instant, String, Page)>>,
+    pub searches: Mutex<Vec<(Instant, String, Vec<Hit>, &'static str)>>,
+    /// Search services that had enough, and until when they are left alone.
+    pub resting: Mutex<HashMap<Engine, Instant>>,
+    /// A random name for this start of the app. One search service wants one, to see which questions belong together.
+    pub search_session: String,
     /// Bots that the user told to stop.
     stopping: Mutex<HashSet<String>>,
 }
@@ -54,7 +63,8 @@ impl Harness {
     pub fn with(home: Home, net: Arc<dyn Net>, clock: impl Fn() -> DateTime<Local> + Send + Sync + 'static, sleep: impl Fn(Duration) + Send + Sync + 'static,
         open: impl Fn(&str) -> Result<(), String> + Send + Sync + 'static) -> Harness {
         Harness(Arc::new(Inner { home, net, clock: Box::new(clock), sleep: Box::new(sleep), open: Box::new(open), routers: Mutex::default(), laya: Mutex::default(), catalogue: RwLock::default(),
-            lists: Mutex::default(), renewing: Mutex::default(), doing: Mutex::default(), decider_trouble: Mutex::default(), stopping: Mutex::default() }))
+            lists: Mutex::default(), renewing: Mutex::default(), doing: Mutex::default(), decider_trouble: Mutex::default(), stopping: Mutex::default(),
+            pages: Mutex::default(), searches: Mutex::default(), resting: Mutex::default(), search_session: crate::home::random_hex(12) }))
     }
     /// For parts that wait on their own thread.
     pub fn sleeper(&self) -> Box<dyn Fn(Duration) + Send + Sync> {

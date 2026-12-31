@@ -14,11 +14,13 @@ pub struct Request {
     pub limit: usize,
     /// Stop reading as soon as this is true. For event streams that stay open after the answer.
     pub until: Option<fn(&[u8]) -> bool>,
+    /// The address may come from anywhere, such as a web page: connect only when its name leads to the public internet.
+    pub public: bool,
 }
 
 impl Request {
     pub fn get(url: impl Into<String>) -> Request {
-        Request { method: "GET".into(), url: url.into(), headers: vec![], body: None, timeout: Duration::from_secs(20), limit: 5_000_000, until: None }
+        Request { method: "GET".into(), url: url.into(), headers: vec![], body: None, timeout: Duration::from_secs(20), limit: 5_000_000, until: None, public: false }
     }
     pub fn post(url: impl Into<String>, body: &serde_json::Value) -> Request {
         let mut r = Request { method: "POST".into(), body: Some(body.to_string().into_bytes()), ..Request::get(url) };
@@ -95,13 +97,62 @@ pub trait Net: Send + Sync {
     fn send(&self, request: &Request) -> Result<Response, Failure>;
 }
 
-pub struct Internet(ureq::Agent);
+pub struct Internet {
+    any: ureq::Agent,
+    /// Never connects to this computer or the local network, whatever a name resolves to.
+    public: ureq::Agent,
+}
 
 impl Default for Internet {
     fn default() -> Self {
         let tls = ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build();
-        Internet(ureq::Agent::config_builder().http_status_as_error(false).max_redirects(0).max_redirects_will_error(false).tls_config(tls)
-            .timeout_connect(Some(Duration::from_secs(10))).build().into())
+        let config = || ureq::Agent::config_builder().http_status_as_error(false).max_redirects(0).max_redirects_will_error(false).tls_config(tls.clone()).timeout_connect(Some(Duration::from_secs(10)));
+        // Without a proxy: there the proxy would look up the name, and this check would see only the proxy's own address.
+        let public = ureq::Agent::with_parts(config().proxy(None).build(), ureq::unversioned::transport::DefaultConnector::default(), PublicOnly::default());
+        Internet { any: config().build().into(), public }
+    }
+}
+
+/// Looks up a name and drops every address that is not on the public internet. The check is made on the very address that
+/// is connected to, so a name that changes its mind between check and use gains nothing.
+#[derive(Debug, Default)]
+struct PublicOnly(ureq::unversioned::resolver::DefaultResolver);
+
+impl ureq::unversioned::resolver::Resolver for PublicOnly {
+    fn resolve(&self, uri: &ureq::http::Uri, config: &ureq::config::Config, timeout: ureq::unversioned::transport::NextTimeout) -> Result<ureq::unversioned::resolver::ResolvedSocketAddrs, ureq::Error> {
+        let found = self.0.resolve(uri, config, timeout)?;
+        let mut out = self.empty();
+        found.iter().filter(|a| is_public(a.ip())).for_each(|a| out.push(*a));
+        if out.is_empty() { Err(ureq::Error::Io(std::io::Error::new(std::io::ErrorKind::PermissionDenied, NOT_PUBLIC))) } else { Ok(out) }
+    }
+}
+
+pub const NOT_PUBLIC: &str = "this address is not on the public internet";
+
+/// Is this an address that everybody can reach, and not one of this computer or the network around it?
+pub fn is_public(ip: std::net::IpAddr) -> bool {
+    use std::net::{IpAddr, Ipv4Addr};
+    let v4 = |ip: Ipv4Addr| {
+        let [a, b, c, _] = ip.octets();
+        !(ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_unspecified() || ip.is_broadcast() || ip.is_multicast() || ip.is_documentation()
+            || a == 0 || a >= 240 || a == 100 && (64..128).contains(&b) || (a, b, c) == (192, 0, 0))
+    };
+    match ip {
+        IpAddr::V4(ip) => v4(ip),
+        IpAddr::V6(ip) => {
+            let s = ip.segments();
+            let inside = Ipv4Addr::new((s[6] >> 8) as u8, s[6] as u8, (s[7] >> 8) as u8, s[7] as u8);
+            if let Some(ip) = ip.to_ipv4_mapped() {
+                return v4(ip);
+            }
+            if s[..6] == [0x64, 0xff9b, 0, 0, 0, 0] || s[..6] == [0; 6] { // IPv4 inside IPv6
+                return v4(inside);
+            }
+            if s[0] == 0x2002 { // 6to4
+                return v4(Ipv4Addr::new((s[1] >> 8) as u8, s[1] as u8, (s[2] >> 8) as u8, s[2] as u8));
+            }
+            !(ip.is_loopback() || ip.is_unspecified() || ip.is_multicast() || s[0] & 0xfe00 == 0xfc00 || s[0] & 0xffc0 == 0xfe80 || s[0] & 0xffc0 == 0xfec0)
+        }
     }
 }
 
@@ -132,14 +183,15 @@ impl Net for Internet {
         }
         // The library's own error could quote a header, and a header can hold a key.
         let bad = |_| Failure { kind: Trouble::Other, detail: "the address or a header holds characters that are not allowed".into() };
+        let agent = if r.public { &self.public } else { &self.any };
         let mut answer = match &r.body {
             Some(body) => {
                 let request = request.body(body.as_slice()).map_err(bad)?;
-                self.0.run(self.0.configure_request(request).timeout_global(Some(r.timeout)).build())
+                agent.run(agent.configure_request(request).timeout_global(Some(r.timeout)).build())
             }
             None => {
                 let request = request.body(()).map_err(bad)?;
-                self.0.run(self.0.configure_request(request).timeout_global(Some(r.timeout)).build())
+                agent.run(agent.configure_request(request).timeout_global(Some(r.timeout)).build())
             }
         }.map_err(failure)?;
         let headers = answer.headers().iter().map(|(k, v)| (k.as_str().to_lowercase(), String::from_utf8_lossy(v.as_bytes()).into_owned())).collect();
@@ -209,4 +261,31 @@ pub fn own_server(url: &str) -> bool {
 /// Is this address on this computer?
 pub fn is_local(url: &str) -> bool {
     matches!(host_of(url).as_str(), "localhost" | "127.0.0.1" | "[::1]" | "::1")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_addresses_of_the_public_internet_count_as_public() {
+        for ip in ["127.0.0.1", "10.0.0.4", "192.168.1.1", "172.16.3.4", "169.254.169.254", "100.100.1.1", "0.0.0.0", "224.0.0.1", "255.255.255.255", "::1", "::", "fe80::1", "fd00::1",
+            "::ffff:192.168.1.1", "64:ff9b::a00:1", "2002:c0a8:101::1", "::7f00:1"] {
+            assert!(!is_public(ip.parse().unwrap()), "{ip}");
+        }
+        for ip in ["1.1.1.1", "142.250.1.1", "2606:4700::1111", "::ffff:8.8.8.8", "64:ff9b::808:808"] {
+            assert!(is_public(ip.parse().unwrap()), "{ip}");
+        }
+    }
+
+    #[test]
+    fn a_public_request_never_reaches_this_computer() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://localhost:{}/", listener.local_addr().unwrap().port());
+        let r = Request { public: true, ..Request::get(url).seconds(3) };
+        let e = Internet::default().send(&r).unwrap_err();
+        assert!(e.detail.contains(NOT_PUBLIC), "{}", e.detail);
+        listener.set_nonblocking(true).unwrap();
+        assert!(listener.accept().is_err());
+    }
 }

@@ -288,6 +288,15 @@ impl App {
                 self.enqueue(&bot.id, Some(Status::Ready), move |h, b| h.run_and_tell(b, &name, &given, Trigger::Button, |r| Some(h.in_words(r))));
                 ok()
             }
+            "bot_web" => {
+                let mut bot = self.load(&text("id"), None)?;
+                if self.0.workers.busy(&bot.id) {
+                    return Err("The bot is busy. Try again in a moment.".into());
+                }
+                bot.no_web = input["on"] != true;
+                h.home.save_bot(&mut bot)?;
+                Ok(self.view(&bot))
+            }
             "schedules" => {
                 let mut bot = self.load(&text("id"), Some(Status::Ready))?;
                 if self.0.workers.busy(&bot.id) {
@@ -360,6 +369,10 @@ impl App {
             "mcp_add" => {
                 let s = h.add_mcp(&text("url"), &text("name"))?;
                 let said = h.refresh_mcp(&s.id).unwrap_or_else(|e| e);
+                if input["tick"] == true { // from the app's own list: the user asked for it to be used, so its reading tools are on
+                    let reads: Vec<String> = h.mcp_servers().iter().filter(|x| x.id == s.id).flat_map(|x| &x.tools).filter(|t| !t.writes).map(|t| t.name.clone()).collect();
+                    h.allow_mcp_tools(&s.id, &reads)?;
+                }
                 Ok(json!({"id": s.id, "said": said}))
             }
             "mcp_remove" => h.remove_mcp(&text("id")).and_then(|()| ok()),

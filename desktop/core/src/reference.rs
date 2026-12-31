@@ -26,12 +26,13 @@ pub const CAPABILITIES: &str = "\
 What a bot can do. Its scripts fetch, compute and save; its llm steps think and write:
 - Web: read and send to https websites that the user approved (JSON APIs, web pages as text), with a key the user pasted if the website wants one.
 - RSS and Atom feeds: read entries.
+- Search the web and read any public page or PDF, with the ready actions of the connector web, when they are in the list below.
 - Files: list, read and write text files in folders the user approved.
 - Remember values between runs, and know the current local time.
 - Judge and write: an llm step reads what a script found, picks, compares, summarises, translates, explains why something matters, and writes a line about each item or one whole text.
 What a bot cannot do:
-- Read or send mail, use Google accounts, use a browser, log in to web sites with a password, run programs, control apps, or open PDF, Word or image files.
-- Reach plain http, this computer, the local network, or any website or folder the user did not approve.";
+- Read or send mail, use Google accounts, use a browser, log in to web sites with a password, run programs, control apps, or open Word or image files.
+- Reach plain http, this computer, the local network, or a folder the user did not approve. A script reaches only the websites that the user approved.";
 
 pub fn reference() -> String {
     format!(r#"# How to write a script

@@ -1,0 +1,14 @@
+{
+  "id": "papers", "name": "Papers", "version": "1.0.0", "about": "Scientific papers from arxiv.org, with their abstracts",
+  "hosts": ["export.arxiv.org"],
+  "test": {"action": "search", "with": {"query": "graph neural networks", "limit": 2}},
+  "actions": [
+    {"name": "search", "about": "Papers of physics, mathematics, computer science and related fields, with the whole abstract, newest or best first.", "gives": "id, title, text (the abstract), url, pdf, authors, published, category",
+     "args": [
+       {"name": "query", "type": "string", "description": "topic or words", "required": true},
+       {"name": "days", "type": "integer", "description": "only papers of the last days"},
+       {"name": "sort", "type": "string", "description": "newest first or best match first", "enum": ["newest", "best"], "default": "newest"},
+       {"name": "limit", "type": "integer", "description": "how many papers", "default": 10}]}
+  ],
+  "examples": ["Every Monday sum up the new papers about protein folding"]
+}

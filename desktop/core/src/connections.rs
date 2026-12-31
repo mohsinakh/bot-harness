@@ -97,7 +97,7 @@ impl Harness {
         }
         for c in self.connectors() {
             if let Some(f) = c.manifest.fields.iter().find(|f| f.key == name) {
-                return key(&format!("{}: {}", c.manifest.name, f.label), "connector", &c.manifest.id, c.manifest.hosts.clone(), &f.help, &f.how);
+                return key(&format!("{}: {}", c.manifest.name, f.label), "connector", &c.manifest.id, crate::search::Engine::host_of_key(name).map_or_else(|| c.manifest.hosts.clone(), |h| vec![h.into()]), &f.help, &f.how);
             }
         }
         if let Some(s) = self.mcp_servers().iter().find(|s| s.key_name() == name) {
