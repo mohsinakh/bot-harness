@@ -38,7 +38,7 @@ fn bot(net: &Arc<Fake>, plan: Value) -> (App, String) {
     let mut s = h.home.settings();
     s.model = Some(harness::settings::ModelChoice { provider: "groq".into(), model: "openai/gpt-oss-120b".into(), ..Default::default() });
     h.home.save_settings(&s).unwrap();
-    let mut bot = Bot::new("bot_look1".into(), "Helper".into(), "helps".into());
+    let mut bot = Bot::new("bot_0123456789".into(), "Helper".into(), "helps".into());
     bot.plan = Some(serde_json::from_value::<Plan>(plan).unwrap());
     bot.status = Status::Ready;
     h.home.save_bot(&mut bot).unwrap();
@@ -239,4 +239,24 @@ fn arithmetic_is_computed_and_not_guessed() {
     });
     let (app, id) = bot(&net, plain_plan());
     assert_eq!(say(&app, &id, "what is the rent per year?")["text"], "14808 a year ([rent.example.com](https://rent.example.com/1)).");
+}
+
+/// Groq checks the reply against the schema and throws it away when it does not fit. The reply comes with the error, and counts.
+#[test]
+fn a_reply_that_the_server_threw_away_is_still_read() {
+    let net = Fake::new();
+    net.at(EXA, exa(&[("News", "https://news.example.com/1", "Rain on Monday.")]));
+    net.at("https://news.example.com/1", page("News", "<p>Rain on Monday.</p>"));
+    net.on(|r: &Request| {
+        let body = r.url.ends_with("/chat/completions").then(|| r.json())?;
+        let system = body["messages"][0]["content"].as_str().unwrap().to_string();
+        let said = |t: &str| Some(reply(200, &json!({"choices": [{"message": {"content": t}, "finish_reason": "stop"}], "usage": {}})));
+        if system.starts_with("Pick the one option") { return said("{\"option\": \"llm_answer\"}") }
+        if system.contains("Your actions") { return said("LOOK: rain") }
+        Some(reply(400, &json!({"error": {"message": "Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for more details.", "code": "json_validate_failed",
+            "failed_generation": "Here it is: {\"next\": [], \"answer\": \"It rains on Monday [1].\"}"}})))
+    });
+    let (app, id) = bot(&net, plain_plan());
+    assert_eq!(say(&app, &id, "when does it rain?")["text"], "It rains on Monday ([news.example.com](https://news.example.com/1)).");
+    assert_eq!(net.count("https://api.groq.com"), 3);
 }

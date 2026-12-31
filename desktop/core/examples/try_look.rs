@@ -10,10 +10,12 @@ fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let [folder, provider, model, questions @ ..] = a.as_slice() else { panic!("folder, provider, model, questions") };
     let h = Harness::with(Home::at(folder), std::sync::Arc::new(Internet::default()), chrono::Local::now, std::thread::sleep, |_| Ok(()));
+    let number = |name: &str| std::env::var(name).ok().and_then(|n| n.parse().ok());
     let mut s = h.home.settings();
-    s.model = Some(ModelChoice { provider: provider.clone(), model: model.clone(), ..Default::default() });
+    s.model = Some(ModelChoice { provider: provider.clone(), model: model.clone(), context: number("CONTEXT"), per_minute: number("PER_MINUTE") });
+    s.custom = std::env::var("SERVER").ok().map(|url| harness::settings::CustomServer { name: "Test".into(), url, style: harness::wire::Style::OpenAi });
     h.home.save_settings(&s).unwrap();
-    let mut bot = Bot::new("bot_try01".into(), "Morning news".into(), "news and weather".into());
+    let mut bot = Bot::new("bot_0123456789".into(), "Morning news".into(), "news and weather".into());
     bot.plan = Some(serde_json::from_value::<Plan>(json!({"summary": "Shows the news on a topic and the weather.", "actions": [
         {"name": "news_on", "description": "The user wants the news headlines on a topic", "args": [{"name": "topic", "type": "string", "description": "the topic", "required": true}],
          "steps": [{"kind": "use", "action": "news.search", "with": {"query": "$topic", "days": 2, "limit": 8}}]},

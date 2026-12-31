@@ -37,7 +37,7 @@ const CHANGE_BOT: &str = "change_bot";
 /// Stands for the action when the bot looked something up by itself.
 const LOOK_UP: &str = "look_up";
 const LOOK_RULE: &str = "When the message asks for something to be found out that no action covers and that is not in this chat (facts, news, prices, people, products, places, how something works, \
-    what a page says), do not answer from memory: what you know may be old or wrong. Then your whole reply is up to 3 lines like this and nothing else:\nLOOK: <words for a web search, or one address the user gave>\n\
+    what a page says), do not answer from memory: what you know may be old or wrong. Then your whole reply is one line like this and nothing else, about the last message only (up to 3 lines when it asks about different things):\nLOOK: <words for a web search, or one address the user gave>\n\
     The program then searches, opens the pages and asks you again. For small talk, for a question about this bot or this chat, and for writing, translating or explaining a text that is here, do not do that.\n\n";
 
 /// Everything about how a message was handled. The interface shows it under the answer.

@@ -367,6 +367,10 @@ impl Harness {
                 (Why::Unsupported(field), _) => self.home.learn(&t.provider.id, &t.model, |l| l.refuses.push(field.clone())),
                 (Why::ReplyLimit, Some(n)) => self.home.learn(&t.provider.id, &t.model, |l| l.error_output = Some(n)),
                 (Why::BadFormat, _) if schema.is_some() && Target::forces_json(&body) => {
+                    // The words of the reply are often fine, and only their form is not. ask_json reads them more kindly.
+                    if let Some(text) = e.partial.as_deref().map(final_text).filter(|t| !find_json(t, false).0.is_empty() || !find_json(&balanced(t), false).0.is_empty()) {
+                        return Ok(Reply { text, thinking: String::new(), cut: false, capped: false });
+                    }
                     schema = None; // once more without the forced schema: the prompt holds it too
                     continue;
                 }
@@ -441,6 +445,7 @@ impl Harness {
             "reply": read.map(|r| &r.reply), "thinking": read.map(|r| &r.thinking), "done_reason": read.map(|r| &r.done_reason),
             "tokens_in": read.and_then(|r| r.tokens_in), "tokens_cached": read.and_then(|r| r.tokens_cached), "tokens_out": read.and_then(|r| r.tokens_out),
             "cost_usd": read.and_then(|r| t.cost(r)), "limits": limits, "ms": ms, "error": result.as_ref().err().map(|e| format!("{:?}: {}", e.why, e.message)),
+            "thrown_away": result.as_ref().err().and_then(|e| e.partial.as_deref()).map(|t| first(t, 4000)),
         });
         if let (Value::Object(row), Value::Object(more)) = (&mut row, extra) {
             row.extend(more.clone());

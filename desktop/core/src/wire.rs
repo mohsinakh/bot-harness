@@ -68,11 +68,13 @@ pub struct LlmError {
     pub retry_after: Option<f64>,
     /// What the error says about the size of the window, of the longest reply, or the tokens per minute.
     pub says: Option<usize>,
+    /// The reply that the server threw away, because it did not fit the forced schema. It has been paid for.
+    pub partial: Option<String>,
 }
 
 impl LlmError {
     pub fn new(why: Why, message: impl Into<String>) -> LlmError {
-        LlmError { why, message: message.into(), retry_after: None, says: None }
+        LlmError { why, message: message.into(), retry_after: None, says: None, partial: None }
     }
     fn after(mut self, seconds: Option<f64>) -> LlmError {
         self.retry_after = seconds;
@@ -365,8 +367,9 @@ impl Target {
                 }
             }
         }
-        if rx!(r"json_validate_failed|json_schema|response_format|expected schema|output_config|structured output|schema|grammar").is_match(&low) {
-            return LlmError::new(Why::BadFormat, format!("{name} could not give the answer in the required form.{quote}"));
+        let thrown_away = r.json().and_then(|v| v["error"]["failed_generation"].as_str().map(String::from)).filter(|t| !t.trim().is_empty());
+        if thrown_away.is_some() && low.contains("json") || rx!(r"json_validate_failed|failed to validate json|json_schema|response_format|expected schema|output_config|structured output|schema|grammar").is_match(&low) {
+            return LlmError { partial: thrown_away, ..LlmError::new(Why::BadFormat, format!("{name} could not give the answer in the required form.{quote}")) };
         }
         LlmError::new(Why::BadRequest, format!("{name} rejected the request (HTTP {}).{quote}", r.status))
     }

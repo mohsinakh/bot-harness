@@ -38,9 +38,11 @@ const OPENED: usize = 3;
 const PAGE_TIME: Duration = Duration::from_secs(12);
 const TOOL_TIME: Duration = Duration::from_secs(40);
 const REPLY: usize = 1800;
+/// Where every token counts against a limit per minute. An answer has at most a few hundred.
+const TIGHT_REPLY: usize = 1000;
 /// With a limit per minute below this, prompts stay so small that two of them fit into one minute.
 const TIGHT: usize = 12_000;
-const TIGHT_ROOM: usize = 2600;
+const TIGHT_ROOM: usize = 2400;
 const MAX_MCP_TOOLS: usize = 25;
 /// The start of an own action's name in the list of tools.
 const MINE: &str = "my.";
@@ -135,10 +137,13 @@ pub fn addresses(text: &str) -> Vec<String> {
 
 /// The lines of a reply that say what to look up: "LOOK: words" or "LOOK: https://…". None when it is any other reply.
 pub fn look_lines(reply: &str) -> Option<Vec<String>> {
-    let lines: Vec<&str> = reply.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
-    let found: Vec<String> = lines.iter().filter_map(|l| rx!(r#"^[`*"'\-\s]*LOOK:\s*[`*"']*(.+?)[`*"']*$"#).captures(l)).map(|c| c[1].trim().to_string()).filter(|t| !t.is_empty()).take(3).collect();
+    // Some models write several of them without a line break in between.
+    let reply = rx!(r"(LOOK|RUN|CHANGE):").replace_all(reply, "\n$1:").into_owned();
+    let lines: Vec<&str> = reply.lines().map(str::trim).filter(|l| l.chars().any(char::is_alphanumeric) && !l.starts_with("RUN:")).collect();
+    let mut found: Vec<String> = lines.iter().filter_map(|l| rx!(r#"^LOOK:\s*[`*"']*(.+?)[`*"'\-\s]*$"#).captures(l)).map(|c| c[1].trim().to_string()).filter(|t| !t.is_empty()).collect();
+    found.dedup();
     // One sentence around it is a slip. More text is an answer that only mentions such a line.
-    (!found.is_empty() && lines.len() <= found.len() + 1).then_some(found)
+    (!found.is_empty() && lines.len() <= found.len() + 1).then(|| found.into_iter().take(3).collect())
 }
 
 impl Harness {
@@ -232,7 +237,7 @@ impl Work<'_> {
             self.h.show(self.task.bot, "Reading what was found");
             let reply = match self.ask() {
                 Ok(v) => v,
-                Err(e) if e.why == Why::BadReply => break, // it cannot fill in the form, but it can still answer
+                Err(e) if matches!(e.why, Why::BadReply | Why::BadFormat | Why::BadRequest) => break, // it cannot fill in the form, but it can still answer
                 Err(e) => return Err(self.without_answer(&e.message)),
             };
             let answer = plain(&reply["answer"]).trim().to_string();
@@ -254,21 +259,29 @@ impl Work<'_> {
             return Err("You stopped this.".into());
         }
         self.h.show(self.task.bot, "Writing the answer");
-        match self.h.chat_with(opts("run.look_answer").max(REPLY), |t| self.prompt(t, true)) {
-            Ok(text) => Ok(self.finish(&text)),
+        match self.h.chat_with(opts("run.look_answer").max(self.reply()), |t| self.prompt(t, true)) {
+            // Some models go on filling in the form of the rounds before.
+            Ok(text) => match crate::text::find_json(&text, false).0.into_iter().find(|v| v.get("answer").is_some_and(Value::is_string)) {
+                Some(v) if v["answer"] == "" => Err(self.without_answer("I did not find the answer.")),
+                Some(v) => Ok(self.finish(&plain(&v["answer"]))),
+                None => Ok(self.finish(&text)),
+            },
             Err(e) => Err(self.without_answer(&e.message)),
         }
     }
 
     // ---------- asking the LLM ----------
+    fn reply(&self) -> usize {
+        self.h.target().map_or(REPLY, |t| reply_of(&t))
+    }
+
     fn ask(&self) -> Result<Value, crate::wire::LlmError> {
         let mut tools: Vec<&str> = vec!["search", "read", "compute"];
         tools.extend(self.tools.iter().map(|t| t.name.as_str()));
-        let shape = json!({"type": "object", "required": ["next", "answer"], "properties": {
-            "next": {"type": "array", "items": {"type": "object", "required": ["tool", "input"], "properties": {"tool": {"enum": tools}, "input": {"type": "string"}}}},
-            "answer": {"type": "string"}}});
+        let shape = json!({"type": "object", "required": ["next", "answer"], "properties": {"next": {"type": "array", "items": {"$ref": "#/$defs/Request"}}, "answer": {"type": "string"}},
+            "$defs": {"Request": {"type": "object", "required": ["tool", "input"], "properties": {"tool": {"enum": tools}, "input": {"type": "string"}}}}});
         let target = self.h.target()?;
-        self.h.json_value(&self.prompt(&target, false), &shape, opts("run.look").max(REPLY).think(Think::Low))
+        self.h.json_value(&self.prompt(&target, false), &shape, opts("run.look").max(reply_of(&target)).think(Think::Low))
     }
 
     fn prompt(&self, t: &Target, last: bool) -> Vec<Msg> {
@@ -303,9 +316,9 @@ impl Work<'_> {
         if !self.asked.is_empty() && !last {
             ask += &format!("\n\nSearched so far: {}", self.asked.iter().map(|a| format!("{a:?}")).collect::<Vec<_>>().join(", "));
         }
-        let all = t.sizes.request.saturating_sub(t.sizes.think[0] + REPLY + 350);
+        let all = t.sizes.request.saturating_sub(t.sizes.think[0] + reply_of(t) + 350);
         let mut room = all.min(t.window.input.unwrap_or(all)).saturating_sub(estimate_tokens(&rules) + estimate_tokens(&ask)).min(t.sizes.results);
-        if t.window.per_minute.is_some_and(|m| m < TIGHT) {
+        if tight(t) {
             room = room.min(TIGHT_ROOM);
         }
         let found = self.found(room.max(400));
@@ -346,7 +359,7 @@ impl Work<'_> {
         let mut out: Vec<String> = vec![];
         for (i, s) in self.sources.iter().enumerate() {
             let mut text = heads[i].clone();
-            if share[i] >= 25 {
+            if share[i] > 0 && share[i] + 1 >= needs[i].min(25) {
                 text += "\n";
                 text += &fit(&if s.url.is_empty() { fit(&s.text, share[i]) } else { passages(&s.text, &question, share[i]) }, share[i] + 20);
             }
@@ -571,6 +584,13 @@ impl Work<'_> {
     }
 }
 
+fn tight(t: &Target) -> bool {
+    t.window.per_minute.is_some_and(|m| m < TIGHT)
+}
+fn reply_of(t: &Target) -> usize {
+    if tight(t) { TIGHT_REPLY } else { REPLY }
+}
+
 fn search(h: &Harness, query: &str) -> Got {
     match h.web_search(query, None, 6, TOOL_TIME) {
         Ok(f) => Got {
@@ -615,7 +635,7 @@ fn given_args(input: &str, args: &[ArgSpec]) -> Result<Data, String> {
 /// Also returns the addresses that were named.
 pub fn with_links(text: &str, find: &dyn Fn(usize, Option<usize>) -> Option<String>) -> (String, Vec<String>) {
     let mut named: Vec<String> = vec![];
-    let marks = rx!(r"[ \t]*((?:\[(?:\d{1,3}(?:\.\d{1,3})?)(?:\s*[,;]\s*\d{1,3}(?:\.\d{1,3})?)*\]|【\d{1,3}(?:\.\d{1,3})?[^】]*】)(?:[ \t]*,?[ \t]*(?:\[\d{1,3}(?:\.\d{1,3})?(?:\s*[,;]\s*\d{1,3}(?:\.\d{1,3})?)*\]|【\d{1,3}(?:\.\d{1,3})?[^】]*】))*)");
+    let marks = rx!(r"[^\S\n]*((?:\[(?:\d{1,3}(?:\.\d{1,3})?)(?:\s*[,;]\s*\d{1,3}(?:\.\d{1,3})?)*\]|【\d{1,3}(?:\.\d{1,3})?[^】]*】)(?:[ \t]*,?[ \t]*(?:\[\d{1,3}(?:\.\d{1,3})?(?:\s*[,;]\s*\d{1,3}(?:\.\d{1,3})?)*\]|【\d{1,3}(?:\.\d{1,3})?[^】]*】))*)");
     let mut out = String::new();
     let mut last = 0;
     for m in marks.find_iter(text) {
@@ -657,6 +677,7 @@ mod tests {
         assert_eq!(look_lines("Let me check.\nLOOK: a b"), Some(vec!["a b".into()]));
         assert_eq!(look_lines("I can look things up.\nThat is done with\nLOOK: words"), None);
         assert_eq!(look_lines("Hello"), None);
+        assert_eq!(look_lines("LOOK: one thingLOOK: another thingRUN: news_on"), Some(vec!["one thing".into(), "another thing".into()]));
     }
 
     #[test]
