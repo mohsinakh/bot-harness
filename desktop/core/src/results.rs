@@ -53,6 +53,22 @@ pub fn items(data: &Data) -> &[Value] {
     data.get("items").and_then(Value::as_array).map_or(&[], Vec::as_slice)
 }
 
+pub fn link(item: &Value) -> Option<&str> {
+    ["link", "url", "html_url"].iter().filter_map(|k| item[k].as_str()).find(|l| l.starts_with("http"))
+}
+
+/// Titles in bold become links to their pages, where the LLM left the link out. `shown` holds {title, link}.
+pub fn link_titles(text: &str, shown: &[Value]) -> String {
+    let mut out = text.to_string();
+    for i in shown {
+        let (Some(title), Some(link)) = (i["title"].as_str(), i["link"].as_str()) else { continue };
+        if !out.contains(link) && !title.contains(['[', ']']) && !link.contains([' ', ')', '(']) {
+            out = out.replacen(&format!("**{title}**"), &format!("**[{title}]({link})**"), 1);
+        }
+    }
+    out
+}
+
 pub fn title(item: &Value) -> String {
     match item {
         Value::Object(m) => TITLE.iter().filter_map(|k| m.get(*k)).find(|v| truthy(v)).map_or("(no title)".into(), |v| short(&plain(v), 120)),

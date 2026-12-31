@@ -83,14 +83,34 @@ pub struct Schedule {
     pub every_minutes: Option<u32>,
     #[serde(default)]
     pub daily_at: Option<String>,
+    /// With daily_at: only on these days, such as ["mon"]. Empty is every day.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_days: Vec<String>,
     #[serde(default)]
     pub args: Map<String, Value>,
     #[serde(default = "yes")]
     pub enabled: bool,
 }
 
+pub const DAYS: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
 impl Schedule {
+    pub fn runs_on(&self, day: chrono::Weekday) -> bool {
+        self.on_days.is_empty() || self.on_days.iter().any(|d| d == DAYS[day.num_days_from_monday() as usize])
+    }
+    /// The longest time between two runs of a job with daily_at, in days.
+    pub fn longest_gap(&self) -> usize {
+        let on: Vec<usize> = (0..7).filter(|i| self.on_days.is_empty() || self.on_days.iter().any(|d| d == DAYS[*i])).collect();
+        (0..on.len()).map(|i| if i + 1 < on.len() { on[i + 1] - on[i] } else { on[0] + 7 - on[i] }).max().unwrap_or(1)
+    }
+
     pub fn problem(&self) -> Option<String> {
+        if let Some(d) = self.on_days.iter().find(|d| !DAYS.contains(&d.as_str())) {
+            return Some(format!("{d:?} is not a day like mon"));
+        }
+        if !self.on_days.is_empty() && self.daily_at.is_none() {
+            return Some("on_days needs daily_at".into());
+        }
         match (&self.every_minutes, &self.daily_at) {
             (Some(n), None) if (1..=10080).contains(n) => None,
             (Some(_), None) => Some("every_minutes must be between 1 and 10080".into()),

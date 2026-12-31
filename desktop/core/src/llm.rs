@@ -343,7 +343,8 @@ impl Harness {
         let size = OVERHEAD + messages.iter().map(|m| estimate_tokens(&m.text) + 5).sum::<usize>();
         let wanted = max_tokens + t.sizes.think[think as usize];
         let mut t = t.clone();
-        let mut schema = schema;
+        let form = format!("form:{purpose}");
+        let mut schema = schema.filter(|_| t.takes(&form));
         let mut attempt = 1;
         let mut waited = 0.0;
         let stopped = || scope().bot_id.is_some_and(|id| self.stopped(&id));
@@ -370,6 +371,10 @@ impl Harness {
                     // The words of the reply are often fine, and only their form is not. ask_json reads them more kindly.
                     if let Some(text) = e.partial.as_deref().map(final_text).filter(|t| !find_json(t, false).0.is_empty() || !find_json(&balanced(t), false).0.is_empty()) {
                         return Ok(Reply { text, thinking: String::new(), cut: false, capped: false });
+                    }
+                    // An empty reply: the model reached for a tool instead of filling in the form. It would do so again with this kind of request.
+                    if e.partial.is_none() {
+                        self.home.learn(&t.provider.id, &t.model, |l| if !l.refuses.contains(&form) { l.refuses.push(form.clone()) });
                     }
                     schema = None; // once more without the forced schema: the prompt holds it too
                     continue;

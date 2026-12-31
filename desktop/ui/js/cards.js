@@ -1,5 +1,5 @@
 // The two cards in a chat that wait for the user: the plan, and a missing key.
-import { h, icon, button, busyButton, iconButton, inShort, when, plural } from "./dom.js";
+import { h, icon, button, busyButton, iconButton, inShort, when, onDays, DAYS, plural } from "./dom.js";
 import { call, pickFolder } from "./api.js";
 import { secretField, aboutKey } from "./secret.js";
 import { app, refresh } from "./main.js";
@@ -26,8 +26,9 @@ export function scheduleEditor(plan, rows) {
       const keep = () => { s.every_minutes = Math.max(1, Math.round(Number(count.value) || 1)) * Number(units.value); };
       count.addEventListener("change", keep);
       units.addEventListener("change", keep);
-      const kind = h("select", { class: "field", "aria-label": "How often", onchange: (e) => { if (e.target.value === "daily") Object.assign(s, { daily_at: "08:00", every_minutes: null }); else Object.assign(s, { daily_at: null, every_minutes: 60 }); draw(); } },
-        h("option", { value: "daily", selected: daily }, "every day at"), h("option", { value: "every", selected: !daily }, "every"));
+      const kind = h("select", { class: "field", "aria-label": "How often", onchange: (e) => { if (e.target.value === "every") Object.assign(s, { daily_at: null, on_days: [], every_minutes: 60 }); else Object.assign(s, { daily_at: s.daily_at || "08:00", on_days: e.target.value.split(",").filter(Boolean), every_minutes: null }); draw(); } },
+        [...new Set(["", "mon,tue,wed,thu,fri", ...Object.keys(DAYS), daily ? (s.on_days ?? []).join(",") : ""])].map((d) => h("option", { value: d, selected: daily && d === (s.on_days ?? []).join(",") }, `${onDays(d.split(",").filter(Boolean))} at`)),
+        h("option", { value: "every", selected: !daily }, "every"));
       return h("div", { class: "row" }, h("label", {}, title(s.action)), h("div", { class: "line" }, h("input", { type: "checkbox", class: "switch", checked: s.enabled, "aria-label": `Run ${title(s.action)} by itself`, onchange: (e) => { s.enabled = e.target.checked; } }),
         kind, daily ? time : [count, units], iconButton("cross", "Remove", () => { list.splice(i, 1); draw(); })));
     }), free.length ? h("div", { class: "row" }, h("span", { class: "note" }, list.length ? "" : "Only when you ask."), h("div", {}, (() => {

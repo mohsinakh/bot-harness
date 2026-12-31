@@ -190,8 +190,15 @@ export function size(n) {
   return n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}K`;
 }
 export const seconds = (ms) => (ms < 1 ? "under 1 ms" : ms < 950 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(ms < 9950 ? 1 : 0)} s`);
+export const DAYS = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" };
+export function onDays(days) {
+  if (!days?.length) return "every day";
+  if (days.length === 5 && !days.includes("sat") && !days.includes("sun")) return "Monday to Friday";
+  const names = Object.keys(DAYS).filter((d) => days.includes(d)).map((d) => DAYS[d]);
+  return `every ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}`;
+}
 export function when(s) {
-  if (s.daily_at) return `every day at ${s.daily_at}`;
+  if (s.daily_at) return `${onDays(s.on_days)} at ${s.daily_at}`;
   const n = s.every_minutes;
   if (n % 60 === 0) return n === 60 ? "every hour" : `every ${n / 60} hours`;
   return n === 1 ? "every minute" : `every ${n} minutes`;

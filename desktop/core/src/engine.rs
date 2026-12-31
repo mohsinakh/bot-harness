@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
 use crate::app::Harness;
-use crate::agent::{look_lines, Task};
+use crate::agent::{addresses, look_lines, Task};
 use crate::args;
 use crate::check;
 use crate::codes::Codes;
@@ -38,6 +38,7 @@ const CHANGE_BOT: &str = "change_bot";
 const LOOK_UP: &str = "look_up";
 const LOOK_RULE: &str = "When the message asks for something to be found out that no action covers and that is not in this chat (facts, news, prices, people, products, places, how something works, \
     what a page says), do not answer from memory: what you know may be old or wrong. Then your whole reply is one line like this and nothing else, about the last message only (up to 3 lines when it asks about different things):\nLOOK: <words for a web search, or one address the user gave>\n\
+    When it is about something shown earlier in this chat, name that thing in full, as it was called there.\n\
     The program then searches, opens the pages and asks you again. For small talk, for a question about this bot or this chat, and for writing, translating or explaining a text that is here, do not do that.\n\n";
 
 /// Everything about how a message was handled. The interface shows it under the answer.
@@ -65,6 +66,9 @@ pub struct Info {
     /// What was searched and read on the web: {what, text, url, ok, by}.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub looked: Vec<Value>,
+    /// The items of the answer that have a link: {title, link}. A later question may be about one of them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub shown: Vec<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pending: Option<Pending>,
     /// The user wants the bot itself to be different from now on. Then there is no answer yet: the builder goes on.
@@ -258,6 +262,10 @@ impl Harness {
             Some(action) => self.act(bot, action, text, Map::new(), info),
             None => {
                 info.label = Some(LLM_ANSWER.into());
+                let pages = addresses(text);
+                if !pages.is_empty() && self.may_look(bot) { // a question about a page, so there is nothing to ask the LLM before it is read
+                    return self.look_up(bot, text, pages.into_iter().take(3).collect(), None, self.earlier(bot, message, text), info);
+                }
                 self.chat_answer(bot, text, message, &decision, info)
             }
         }
@@ -353,7 +361,7 @@ impl Harness {
             }
             Ok(text) => match look_lines(&codes.show(&text)).filter(|_| ask && self.may_look(bot)) {
                 Some(first) => self.look_up(bot, query, first, Some((format!("results of {}", action.name), result.data)), String::new(), info),
-                None => (Kind::Run, codes.show(&text)),
+                None => (Kind::Run, results::link_titles(&codes.show(&text), &info.shown)),
             },
             Err(e) => (Kind::Run, format!("{}\n\nThese are the plain results, without a written answer: {}", results::render(&result.data), e.message)),
         }
@@ -376,10 +384,29 @@ impl Harness {
     }
 
     /// What was said before this message, for a question such as "and in Berlin?".
-    fn earlier(&self, bot: &Bot, message: &Message) -> String {
+    fn earlier(&self, bot: &Bot, message: &Message, about: &str) -> String {
         let turns = self.turns(bot, message);
-        let said: Vec<String> = turns.iter().rev().skip(1).take(4).rev().map(|m| format!("{}: {}", if m.role == Role::User { "User" } else { "You" }, head(&m.text, 700))).collect();
+        let mut said: Vec<String> = turns.iter().rev().skip(1).filter(|m| m.text != message.text).take(4).map(|m| format!("{}: {}", if m.role == Role::User { "User" } else { "You" }, crate::reader::passages(&m.text, about, 250))).collect();
+        said.reverse();
         if said.is_empty() { String::new() } else { format!("Earlier in the chat:\n{}", said.join("\n")) }
+    }
+
+    /// The item of an earlier answer that a question is about, as (title, link): the one that shares a word with it which
+    /// no other item has, or two words.
+    fn meant(&self, bot: &Bot, message: &Message, about: &str) -> Option<(String, String)> {
+        let wanted = crate::reader::keys(about);
+        let turns = self.turns(bot, message);
+        let shown = turns.iter().rev().skip(1).filter_map(|m| m.data.get("shown").and_then(Value::as_array).filter(|a| !a.is_empty())).next()?;
+        let titles: Vec<Vec<String>> = shown.iter().map(|i| crate::reader::keys(i["title"].as_str().unwrap_or(""))).collect();
+        let points = |t: &Vec<String>| -> usize {
+            let shared: Vec<&String> = t.iter().filter(|w| wanted.contains(w)).collect();
+            let own = shared.iter().filter(|w| w.chars().count() >= 4 && titles.iter().filter(|o| o.contains(w)).count() == 1).count();
+            if own > 0 || shared.len() >= 2 { shared.len() + own } else { 0 }
+        };
+        let all: Vec<usize> = titles.iter().map(points).collect();
+        let best = *all.iter().max()?;
+        let at = all.iter().position(|p| *p == best).filter(|_| best > 0 && all.iter().filter(|p| **p == best).count() == 1)?;
+        Some((shown[at]["title"].as_str()?.into(), shown[at]["link"].as_str()?.into()))
     }
 
     /// The pending arguments completed by this message, or None when it does not answer the question.
@@ -468,6 +495,8 @@ impl Harness {
         let codes = Codes::default();
         let reply = match self.chat_with(opts("run.chat"), |t| self.chat_prompt(bot, &rules, message, &codes, t)) {
             Ok(r) => codes.show(&r),
+            // Some models reach for a search tool of their own, and the server then throws the reply away. What they want is clear.
+            Err(e) if may_look && e.message.contains("called a tool") => format!("LOOK: {}", head(&crate::text::squeeze(text), 300)),
             Err(e) => {
                 info.ok = false;
                 let guess = bot.action(&decision.label).map(|a| format!("\nMy best guess was the action {}. You can start it yourself.", a.name)).unwrap_or_default();
@@ -495,7 +524,18 @@ impl Harness {
         }
         if let Some(first) = look_lines(&reply).filter(|_| may_look) {
             self.home.log("route.final", json!({"label": LOOK_UP, "by": "llm", "first": first}));
-            return self.look_up(bot, text, first, None, self.earlier(bot, message), info);
+            let about = format!("{text} {}", first.join(" "));
+            let context = self.earlier(bot, message, &about);
+            return match self.meant(bot, message, &about) {
+                // Its own page comes first. A link of Google News does not lead to one, so there the title is searched.
+                Some((title, link)) => {
+                    let start = if link.contains("//news.google.") { title.clone() } else { link.clone() };
+                    let given = Map::from_iter([("items".to_string(), json!([{"title": title, "link": link}]))]);
+                    let start = std::iter::once(start).chain(first).take(3).collect();
+                    self.look_up(bot, text, start, Some(("what the question is about, from this chat".into(), given)), context, info)
+                }
+                None => self.look_up(bot, text, first, None, context, info),
+            };
         }
         // Never shown to the user: a RUN line in any other reply, and a made-up copy of the mark on old results.
         if crate::rx!(r"(?m)^\W*(?:RUN|CHANGE|LOOK):|\bRUN:\s*[`*]*[a-z]|^\W*results of \w+ at \d").is_match(&reply) {
@@ -631,6 +671,7 @@ impl Harness {
         let (result, steps) = self.run_steps(bot, name, args, trigger, query, info.run_id.clone());
         (info.action, info.label, info.ok) = (Some(name.into()), Some(name.into()), result.ok);
         info.looked = steps.iter().filter_map(|s| s["looked"].as_array()).flatten().cloned().collect();
+        info.shown = results::items(&result.data).iter().filter_map(|i| Some(json!({"title": results::title(i), "link": results::link(i)?}))).take(30).collect();
         info.scripts = steps.iter().filter(|s| s["kind"] == "script" || s["kind"] == "use").map(|s| json!({"file": s["file"], "ok": s["ok"], "ms": s["ms"]})).collect();
         result
     }
@@ -768,6 +809,9 @@ impl Harness {
             let mut row = entry.clone();
             row["has_items"] = made.contains_key("items").into();
             row["sample"] = results::cut(&items(&made).iter().take(2).cloned().collect::<Vec<_>>().into(), 300, 5);
+            if items(&made).len() > 2 {
+                row["sample_is"] = format!("only the first 2 of the {} items", items(&made).len()).into();
+            }
             row["fields"] = results::cut(&Value::Object(made.iter().filter(|(k, _)| *k != "items").map(|(k, v)| (k.clone(), v.clone())).collect()), 300, 5);
             if !looked.is_empty() {
                 row["looked"] = looked.into();
@@ -888,10 +932,23 @@ pub fn references(with: &Data) -> Vec<String> {
     with.values().filter_map(Value::as_str).flat_map(|s| crate::rx!(r"\$((?:settings\.)?[a-z][a-z0-9_]*)").captures_iter(s).map(|c| c[1].to_string()).collect::<Vec<_>>()).collect()
 }
 
+fn on_days(days: &[String]) -> String {
+    let all = crate::models::DAYS;
+    if days.is_empty() {
+        return "every day".into();
+    }
+    if days.len() == 5 && all[..5].iter().all(|d| days.iter().any(|x| x == d)) {
+        return "Monday to Friday".into();
+    }
+    let names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    let named: Vec<&str> = (0..7).filter(|i| days.iter().any(|d| d == all[*i])).map(|i| names[i]).collect();
+    format!("every {}", match named.split_last() { Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")), _ => named.concat() })
+}
+
 /// A schedule in words.
 pub fn when(s: &crate::models::Schedule) -> String {
     match (&s.daily_at, s.every_minutes.unwrap_or(0)) {
-        (Some(at), _) if !at.is_empty() => format!("every day at {at}"),
+        (Some(at), _) if !at.is_empty() => format!("{} at {at}", on_days(&s.on_days)),
         (_, 60) => "every hour".into(),
         (_, 1) => "every minute".into(),
         (_, n) if n % 60 == 0 => format!("every {} hours", n / 60),

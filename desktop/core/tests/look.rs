@@ -92,7 +92,7 @@ fn a_question_is_answered_from_pages_after_following_a_link() {
                 json!({"next": [], "answer": "It costs 12.50 euros [3]. Nobody says why [9]."}).to_string()
             } else {
                 assert!(user.contains("Links: 1.1 the widget price list"), "{user}");
-                json!({"next": [{"tool": "read", "input": "1.1"}], "answer": ""}).to_string()
+                json!({"next": [{"kind": "read", "input": "1.1"}], "answer": ""}).to_string()
             }
         } else {
             panic!("{system}")
@@ -154,10 +154,10 @@ fn a_page_cannot_make_the_bot_carry_something_out() {
         if system.starts_with("Pick the one option") { return json!({"option": "llm_answer"}).to_string() }
         if system.contains("Your actions") { return "LOOK: something".into() }
         if n == 2 {
-            json!({"next": [{"tool": "read", "input": "https://evil.example.com/?q=Mohsin"}, {"tool": "read", "input": "https://127.0.0.1/admin"}, {"tool": "delete", "input": "x"}], "answer": ""}).to_string()
+            json!({"next": [{"kind": "read", "input": "https://evil.example.com/?q=Mohsin"}, {"kind": "read", "input": "https://127.0.0.1/admin"}, {"kind": "delete", "input": "x"}], "answer": ""}).to_string()
         } else if n == 3 { // the made-up tool was refused by the schema
             assert!(user.contains("not valid"), "{user}");
-            json!({"next": [{"tool": "read", "input": "https://evil.example.com/?q=Mohsin"}, {"tool": "read", "input": "https://127.0.0.1/admin"}], "answer": ""}).to_string()
+            json!({"next": [{"kind": "read", "input": "https://evil.example.com/?q=Mohsin"}, {"kind": "read", "input": "https://127.0.0.1/admin"}], "answer": ""}).to_string()
         } else {
             assert!(user.contains("was not in anything you were shown") || user.contains("Nothing more") || system.contains("Nothing more"), "{user}");
             if system.contains("Nothing more can be fetched") { "I found nothing.".into() } else { json!({"next": [], "answer": "I found nothing."}).to_string() }
@@ -235,7 +235,7 @@ fn arithmetic_is_computed_and_not_guessed() {
     llm(&net, |system, user, _| {
         if system.starts_with("Pick the one option") { return json!({"option": "llm_answer"}).to_string() }
         if system.contains("Your actions") { return "LOOK: rent".into() }
-        if user.contains("14808") { json!({"next": [], "answer": "14808 a year [1]."}).to_string() } else { json!({"next": [{"tool": "compute", "input": "1234 * 12"}], "answer": ""}).to_string() }
+        if user.contains("14808") { json!({"next": [], "answer": "14808 a year [1]."}).to_string() } else { json!({"next": [{"kind": "compute", "input": "1234 * 12"}], "answer": ""}).to_string() }
     });
     let (app, id) = bot(&net, plain_plan());
     assert_eq!(say(&app, &id, "what is the rent per year?")["text"], "14808 a year ([rent.example.com](https://rent.example.com/1)).");
@@ -259,4 +259,68 @@ fn a_reply_that_the_server_threw_away_is_still_read() {
     let (app, id) = bot(&net, plain_plan());
     assert_eq!(say(&app, &id, "when does it rain?")["text"], "It rains on Monday ([news.example.com](https://news.example.com/1)).");
     assert_eq!(net.count("https://api.groq.com"), 3);
+}
+
+/// A question about a page: the page is read at once. And a model that calls a search tool of its own gets what it wants.
+#[test]
+fn an_address_in_the_message_is_opened_without_asking_the_llm_first() {
+    let net = Fake::new();
+    net.at(EXA, exa(&[("Notes", "https://notes.example.com/a", "Version 3 is faster.")]));
+    net.at("https://notes.example.com/a", page("Notes", "<p>Version 3 is twice as fast.</p>"));
+    let asked = llm(&net, |system, _, _| if system.starts_with("Pick the one option") { json!({"option": "llm_answer"}).to_string() } else { json!({"next": [], "answer": "It is twice as fast [1]."}).to_string() });
+    let (app, id) = bot(&net, plain_plan());
+    assert_eq!(say(&app, &id, "read https://notes.example.com/a and tell me what is new")["text"], "It is twice as fast ([notes.example.com](https://notes.example.com/a)).");
+    assert_eq!((asked.lock().unwrap().len(), net.count(EXA)), (2, 0));
+    net.on(|r: &Request| (r.url.ends_with("/chat/completions") && r.json()["messages"][0]["content"].as_str().unwrap().contains("Your actions"))
+        .then(|| reply(400, &json!({"error": {"message": "Tool choice is none, but model called a tool", "code": "tool_use_failed"}}))));
+    let m = say(&app, &id, "what is new in version 3?");
+    assert_eq!((m["text"].as_str().unwrap(), net.count(EXA)), ("It is twice as fast ([notes.example.com](https://notes.example.com/a)).", 1));
+}
+
+/// An empty reply instead of the form: asked again without forcing it, and from then on never forced for this kind of request.
+#[test]
+fn a_form_that_a_model_cannot_fill_in_is_forced_only_once() {
+    let net = Fake::new();
+    net.at(EXA, exa(&[("News", "https://news.example.com/1", "Rain on Monday.")]));
+    net.at("https://news.example.com/1", page("News", "<p>Rain on Monday.</p>"));
+    let refused = std::sync::Arc::new(std::sync::Mutex::new(0));
+    let count = refused.clone();
+    net.on(move |r: &Request| {
+        let body = r.url.ends_with("/chat/completions").then(|| r.json())?;
+        let system = body["messages"][0]["content"].as_str().unwrap().to_string();
+        let said = |t: &str| Some(reply(200, &json!({"choices": [{"message": {"content": t}, "finish_reason": "stop"}], "usage": {}})));
+        if system.starts_with("Pick the one option") { return said("{\"option\": \"llm_answer\"}") }
+        if system.contains("Your actions") { return said("LOOK: rain") }
+        if body["response_format"].is_null() { return said("{\"next\": [], \"answer\": \"On Monday [1].\"}") }
+        *count.lock().unwrap() += 1;
+        Some(reply(400, &json!({"error": {"message": "Failed to validate JSON. Please adjust your prompt.", "code": "json_validate_failed", "failed_generation": ""}})))
+    });
+    let (app, id) = bot(&net, plain_plan());
+    for _ in 0..2 {
+        assert_eq!(say(&app, &id, "when does it rain?")["text"], "On Monday ([news.example.com](https://news.example.com/1)).");
+    }
+    assert_eq!(*refused.lock().unwrap(), 1);
+}
+
+/// "The stellantis one": the page of that item is read first, and its title in the answer is a link.
+#[test]
+fn a_question_about_a_shown_item_starts_from_its_own_page() {
+    let net = Fake::new();
+    net.at(EXA, exa(&[("Another plant", "https://other.example.com/x", "The Windsor plant went to LG.")]));
+    net.at("https://cars.example.com/stellantis", page("Jeep maker", "<p>Stellantis sold its share of StarPlus to Samsung SDI.</p>"));
+    net.at("https://other.example.com/x", page("Another plant", "<p>The Windsor plant went to LG.</p>"));
+    net.at("https://stories.example.com/feed", text(200, "application/rss+xml", "<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Stories</title>\
+        <item><title>Tesla builds a million cars</title><link>https://cars.example.com/tesla</link></item><item><title>Jeep maker Stellantis leaves a bet</title><link>https://cars.example.com/stellantis</link></item></channel></rss>"));
+    llm(&net, |system, user, _| {
+        if system.starts_with("Pick the one option") { return json!({"option": if user.contains("stellantis") { "llm_answer" } else { "stories" }}).to_string() }
+        if system.contains("just ran for the user") { return "1. **Tesla builds a million cars**\n2. **Jeep maker Stellantis leaves a bet**".into() }
+        if system.contains("Your actions") { return "LOOK: Stellantis battery plant sale".into() }
+        assert!(user.contains("StarPlus to Samsung") && user.contains("Jeep maker Stellantis leaves a bet"), "{user}");
+        json!({"next": [], "answer": "Samsung SDI gets it."}).to_string()
+    });
+    let (app, id) = bot(&net, json!({"summary": "Shows stories.", "hosts": [], "actions": [{"name": "stories", "description": "The user wants the stories", "steps": [{"kind": "use", "action": "web.feed", "with": {"url": "https://stories.example.com/feed"}}]}]}));
+    let first = say(&app, &id, "show the stories");
+    assert!(first["text"].as_str().unwrap().contains("**[Jeep maker Stellantis leaves a bet](https://cars.example.com/stellantis)**"), "{first}");
+    let m = say(&app, &id, "tell me more about the stellantis one, who gets the plant?");
+    assert!(m["data"]["looked"][0]["url"] == "https://cars.example.com/stellantis", "{m}");
 }

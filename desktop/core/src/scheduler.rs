@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use chrono::{DateTime, Local, NaiveTime, TimeDelta, TimeZone};
+use chrono::{DateTime, Datelike, Local, NaiveTime, TimeDelta, TimeZone};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -29,7 +29,11 @@ struct Row {
 type Rows = BTreeMap<String, Row>;
 
 fn key(s: &Schedule) -> String {
-    json!([s.action, s.daily_at, s.every_minutes, s.args]).to_string()
+    let mut key = json!([s.action, s.daily_at, s.every_minutes, s.args]);
+    if !s.on_days.is_empty() { // so the rows of older schedules stay valid
+        key.as_array_mut().unwrap().push(json!(s.on_days));
+    }
+    key.to_string()
 }
 
 fn active(bot: &Bot) -> BTreeMap<String, Schedule> {
@@ -40,9 +44,8 @@ fn active(bot: &Bot) -> BTreeMap<String, Schedule> {
 pub fn is_due(s: &Schedule, last: Option<DateTime<Local>>, fails: u32, now: DateTime<Local>) -> bool {
     if let Some(at) = s.daily_at.as_deref().and_then(|t| NaiveTime::parse_from_str(t, "%H:%M").ok()) {
         let on = |day: chrono::NaiveDate| Local.from_local_datetime(&day.and_time(at)).earliest().unwrap_or(now); // local wall time
-        let today = on(now.date_naive());
-        let due = if today > now { on(now.date_naive() - TimeDelta::days(1)) } else { today };
-        return last.is_some_and(|l| l < due);
+        let due = (0..=7).map(|n| now.date_naive() - TimeDelta::days(n)).filter(|d| s.runs_on(d.weekday())).map(on).find(|t| *t <= now);
+        return last.zip(due).is_some_and(|(l, d)| l < d);
     }
     let Some(last) = last.filter(|l| *l <= now) else { return true }; // never ran, or the clock was set back
     let mut wait = TimeDelta::minutes(s.every_minutes.unwrap_or(1).max(1) as i64);
@@ -56,7 +59,7 @@ pub fn is_due(s: &Schedule, last: Option<DateTime<Local>>, fails: u32, now: Date
 pub fn next_run(s: &Schedule, last: Option<DateTime<Local>>, now: DateTime<Local>) -> Option<DateTime<Local>> {
     if let Some(at) = s.daily_at.as_deref().and_then(|t| NaiveTime::parse_from_str(t, "%H:%M").ok()) {
         let on = |day: chrono::NaiveDate| Local.from_local_datetime(&day.and_time(at)).earliest();
-        return on(now.date_naive()).filter(|t| *t > now).or_else(|| on(now.date_naive() + TimeDelta::days(1)));
+        return (0..=7).map(|n| now.date_naive() + TimeDelta::days(n)).filter(|d| s.runs_on(d.weekday())).filter_map(on).find(|t| *t > now);
     }
     Some(last? + TimeDelta::minutes(s.every_minutes? as i64)).map(|t| t.max(now))
 }
@@ -141,7 +144,7 @@ impl Scheduler {
         }
         let mut text = format!("Scheduled run: {}", self.h.in_words(r));
         if fails + 1 == QUIET_AFTER {
-            let how = if s.daily_at.is_some() { "keep trying once a day" } else { "now try less often" };
+            let how = if s.daily_at.is_some() { "keep trying at its usual times" } else { "now try less often" };
             text += &format!("\nThat is {QUIET_AFTER} failures in a row. I will {how} and stay quiet until it works again.");
         }
         Some(text)
@@ -169,5 +172,26 @@ impl Scheduler {
             change(r);
             self.save(bot_id, &rows);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_job_for_mondays_runs_on_mondays() {
+        let at = |t: &str| Local.from_local_datetime(&chrono::NaiveDateTime::parse_from_str(t, "%Y-%m-%d %H:%M").unwrap()).unwrap();
+        let of = |days: &[&str]| serde_json::from_value::<Schedule>(json!({"action": "a", "daily_at": "08:00", "on_days": days})).unwrap();
+        let s = of(&["mon"]); // 4 January 2027 is a Monday
+        assert_eq!(next_run(&s, None, at("2027-01-01 10:00")), Some(at("2027-01-04 08:00")));
+        assert_eq!(next_run(&s, None, at("2027-01-04 08:00")), Some(at("2027-01-11 08:00")));
+        assert!(!is_due(&s, Some(at("2026-12-28 08:01")), 0, at("2027-01-04 07:59")));
+        assert!(is_due(&s, Some(at("2026-12-28 08:01")), 0, at("2027-01-04 08:00")));
+        assert!(is_due(&s, Some(at("2026-12-28 08:01")), 0, at("2027-01-06 12:00"))); // the computer was off on Monday
+        assert!(!is_due(&s, Some(at("2027-01-06 12:00")), 0, at("2027-01-10 12:00")));
+        assert_eq!((s.longest_gap(), of(&["mon", "tue", "wed", "thu", "fri"]).longest_gap(), of(&[]).longest_gap()), (7, 3, 1));
+        assert_eq!(key(&of(&[])), json!(["a", "08:00", null, {}]).to_string());
+        assert!(of(&["monday"]).problem().is_some());
     }
 }

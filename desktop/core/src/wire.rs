@@ -175,7 +175,7 @@ impl Target {
         }
     }
 
-    fn takes(&self, field: &str) -> bool {
+    pub fn takes(&self, field: &str) -> bool {
         !self.refuses.iter().any(|r| r == field)
     }
 

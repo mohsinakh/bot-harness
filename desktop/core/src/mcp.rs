@@ -25,6 +25,17 @@ const CLIENT: &str = "Bot Harness";
 /// How long the browser may take.
 const SIGN_IN: Duration = Duration::from_secs(300);
 
+/// Tools of the servers that the app itself suggests, which only read but whose server does not say so. Looked at by hand.
+const ONLY_READ: [(&str, &[&str]); 1] = [("https://mcp.deepwiki.com/mcp", &["ask_wiki_question", "read_wiki_contents", "read_wiki_structure"])];
+
+/// What a server says counts. Where it says nothing, a tool counts as changing something, unless it is in the list above.
+fn writes(url: &str, tool: &Value) -> bool {
+    match tool["annotations"]["readOnlyHint"].as_bool() {
+        Some(reads) => !reads,
+        None => !ONLY_READ.iter().any(|(u, names)| *u == url && tool["name"].as_str().is_some_and(|n| names.contains(&n))),
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Tool {
@@ -115,6 +126,7 @@ impl Harness {
             return Err("The address must start with https://, or be on this computer.".into());
         }
         let host = parsed.host_str().unwrap_or("").to_string();
+        let one = self.lists.lock().unwrap_or_else(|e| e.into_inner());
         let mut all = self.mcp_servers();
         if all.iter().any(|s| s.url == url) {
             return Err("This server is already in the list.".into());
@@ -127,6 +139,7 @@ impl Harness {
         let server = Server { id: id.clone(), name: if name.trim().is_empty() { crate::text::upper_first(short) } else { name.trim().into() }, url: url.into(), ..Server::default() };
         all.push(server);
         self.save_servers(&all)?;
+        drop(one);
         self.home.log("mcp.add", json!({"id": id, "url": url}));
         let _ = self.refresh_mcp(&id);
         self.server(&id)
@@ -153,6 +166,7 @@ impl Harness {
 
     /// Asks for the list of tools. This is also the test of the connection.
     pub fn refresh_mcp(&self, id: &str) -> Result<String, String> {
+        let url = self.server(id)?.url;
         let mut tools: Vec<Tool> = vec![];
         let mut cursor = Value::Null;
         let outcome = loop {
@@ -164,7 +178,7 @@ impl Harness {
                         name: t["name"].as_str()?.into(),
                         about: squeeze(t["description"].as_str().or(t["title"].as_str()).unwrap_or("")),
                         schema: t["inputSchema"].clone(),
-                        writes: t["annotations"]["readOnlyHint"] != true,
+                        writes: writes(&url, t),
                         allowed: false,
                     })));
                     cursor = r["nextCursor"].clone();

@@ -425,3 +425,22 @@ fn the_health_check_says_what_to_do() {
     assert_eq!((of("Model").state, of("Data folder").state, of("Keys on disk").state, of("Decisions").state), ("bad", "ok", "ok", "note"));
     assert!(found.iter().filter(|f| f.state == "bad").all(|f| !f.fix.is_empty()));
 }
+
+#[test]
+fn a_suggested_server_that_says_nothing_about_its_tools_is_known_to_read() {
+    let net = Fake::new();
+    net.on(|r: &Request| {
+        let q = r.json();
+        let result = match q["method"].as_str()? {
+            "initialize" => json!({"protocolVersion": "2025-06-18", "capabilities": {}, "serverInfo": {"name": "x"}}),
+            "tools/list" => json!({"tools": [{"name": "ask_wiki_question", "inputSchema": {"type": "object"}}, {"name": "something_new", "inputSchema": {"type": "object"}}]}),
+            _ => json!({}),
+        };
+        Some(reply(200, &json!({"jsonrpc": "2.0", "id": q["id"], "result": result})))
+    });
+    let h = harness(&net);
+    let known = h.add_mcp("https://mcp.deepwiki.com/mcp", "").unwrap();
+    let other = h.add_mcp("https://mcp.example.com/mcp", "").unwrap();
+    let writes = |s: &harness::mcp::Server| s.tools.iter().map(|t| t.writes).collect::<Vec<_>>();
+    assert_eq!((writes(&known), writes(&other)), (vec![false, true], vec![true, true]));
+}

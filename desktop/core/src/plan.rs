@@ -141,6 +141,7 @@ fn plan_schema() -> (Value, Value) {
             "args": {"type": "array", "items": {"$ref": "#/$defs/Arg"}},
             "steps": {"type": "array", "minItems": 1, "items": {"anyOf": [{"$ref": "#/$defs/UseStep"}, {"$ref": "#/$defs/ScriptStep"}, {"$ref": "#/$defs/LlmStep"}, {"$ref": "#/$defs/ResearchStep"}]}}}},
         "Schedule": {"type": "object", "required": ["action"], "properties": {"action": {"type": "string"}, "every_minutes": {"type": "integer"}, "daily_at": text("HH:MM"),
+            "on_days": {"type": "array", "items": {"enum": crate::models::DAYS}, "description": "with daily_at, only on these days"},
             "args": {"type": "object", "additionalProperties": {}}, "enabled": {"type": "boolean"}}},
     });
     let list = |of: &str| json!({"type": "array", "items": {"$ref": format!("#/$defs/{of}")}});
@@ -433,6 +434,12 @@ impl Harness {
             }
         }
         let plan = &mut d.plan;
+        for s in plan.schedules.iter_mut() {
+            s.on_days = crate::models::DAYS.iter().filter(|d| s.on_days.iter().any(|x| x.to_lowercase().starts_with(*d))).map(|d| d.to_string()).collect();
+            if s.on_days.len() == 7 || s.daily_at.as_deref().is_none_or(str::is_empty) {
+                s.on_days.clear();
+            }
+        }
         // A daily look at the last two days shows everything twice. The plan may still name another period itself.
         for s in plan.schedules.iter().filter(|_| new) {
             let daily = s.daily_at.as_deref().is_some_and(|t| !t.is_empty());
@@ -440,7 +447,7 @@ impl Harness {
                 if let Step::Use(u) = step {
                     let looks_back = u.action.split_once('.').and_then(|(id, name)| connectors.iter().find(|c| c.manifest.id == id)?.manifest.action(name)).is_some_and(|a| a.args.iter().any(|x| x.name == "days"));
                     if looks_back && !u.with.contains_key("days") {
-                        u.with.insert("days".into(), 1.into());
+                        u.with.insert("days".into(), s.longest_gap().into());
                     }
                 }
             }
