@@ -429,7 +429,8 @@ impl Harness {
             Ok(r) => codes.show(&r),
             Err(e) => {
                 info.ok = false;
-                let guess = bot.action(&decision.label).map(|a| format!("\nMy best guess was the action {}. You can start it yourself.", a.name)).unwrap_or_default();
+                let label = bot.router.as_ref().filter(|_| !decision.sure).map_or_else(|| decision.label.clone(), |spec| self.best_guess(&bot.id, spec, text));
+                let guess = bot.action(&label).map(|a| format!("\nMy best guess was the action {}. You can start it yourself.", a.name)).unwrap_or_default();
                 return (Kind::Error, format!("I cannot write an answer right now: {}{guess}\nThese actions still run:\n{actions}", e.message));
             }
         };

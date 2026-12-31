@@ -106,7 +106,9 @@ Measured in the app on 25 December 2026, with bots that were not in the training
 - **Expect a smaller gain with your own messages.** The messages by real people come from the same public sets as the training
   messages. Other kinds of requests were tested, but the way of writing is alike.
 - **In the last group the difference may be chance.** There are too few messages to tell.
-- **It is slower,** because it also reads what every action of the bot is for. The two servers are the ones that GitHub builds
+- **It is slower,** because it also reads what every action of the bot is for. After version 0.2.1 it only does that when the
+  small classifier is neither sure nor lost by itself. That is about one message in three, and the average on the M1 falls
+  from 0.30 to 0.12 seconds. It needs the newest `decide.json` from the download page. The table shows version 0.2.1. The two servers are the ones that GitHub builds
   this app on. They were timed with weights of the same size. A computer with more cores should be faster.
 - **It is still wrong at times when it is sure.** An action that changes something therefore always needs the LLM's agreement:
   a file, a website, or since version 0.2.1 also a list or note that the bot keeps for you. The LLM can be wrong as well: asked

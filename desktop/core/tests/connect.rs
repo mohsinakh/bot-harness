@@ -108,6 +108,18 @@ fn laya_runs_inside_the_app() {
         let d = h.route("bot_0000000001", &spec, "show new messages pls");
         assert_eq!((d.confidence, d.sure, d.source.as_str()), (certainty, bias > 0.0, "laya"));
     }
+    // The second formula says how sure the classifier is by itself. Laya is asked for its own answer only in between.
+    for (limit, ask_from, certainty, sure, asked) in [(0.9, 0.5, 0.9933, true, false), (0.999, 0.5, 0.0067, false, true), (0.9999, 0.999, 0.9933, false, false)] {
+        let quick = json!({"mean": [0, 0, 0, 0, 0], "spread": [1, 1, 1, 1, 1], "weights": [0, 0, 0, 0, 0], "bias": 5.0, "limit": limit, "ask_from": ask_from});
+        let formula = json!({"own": 0.5, "mean": [0, 0, 0, 0, 0, 0, 0], "spread": [1, 1, 1, 1, 1, 1, 1], "weights": [0, 0, 0, 0, 0, 0, 0], "bias": -5.0, "limit": 0.9, "quick": quick});
+        std::fs::write(tuned.join("decide.json"), formula.to_string()).unwrap();
+        let d = h.route("bot_0000000001", &spec, "show new messages pls");
+        assert_eq!((d.confidence, d.sure, d.source.as_str()), (certainty, sure, "laya"));
+        let log = std::fs::read_dir(h.home.data().join("logs")).unwrap().flatten().map(|f| std::fs::read_to_string(f.path()).unwrap()).collect::<String>();
+        let last: Value = serde_json::from_str(log.lines().rfind(|l| l.contains("route.decide")).unwrap()).unwrap();
+        assert_eq!(last["data"]["own_answer"], asked);
+    }
+    assert!(spec.options.contains_key(&h.best_guess("bot_0000000001", &spec, "show new messages pls")), "without an LLM the guess is one of the options");
     assert_eq!(app.call("decisions", json!({})).unwrap()["using"]["tuned"], true);
     std::fs::remove_file(tuned.join("decide.json")).unwrap();
     let mut weights = std::fs::read(tuned.join("model.safetensors")).unwrap();

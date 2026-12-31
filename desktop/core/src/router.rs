@@ -2,7 +2,8 @@
 //!
 //! 1. A classifier that was trained on the bot's example messages. It reads the letters of the message, and what Laya's
 //!    inner layers make of it, or the scores of Jev or of a Laya server. It acts alone only when it was right often
-//!    enough on held-out examples. With Laya inside the app, Laya's own answer has a say as well (certainty.rs).
+//!    enough on held-out examples. With Laya inside the app, Laya's own answer has a say as well when the classifier is
+//!    neither sure nor lost by itself (certainty.rs).
 //! 2. The LLM, for everything else (engine.rs).
 
 use std::sync::Arc;
@@ -298,15 +299,16 @@ fn learn(spec: &RouterSpec, engine: &str, readings: Option<&[Reading]>) -> Optio
 
 impl Trained {
     /// The decision from the best classifier there is data for.
-    /// `own`: Laya's own answer, one probability per option, and the formula that weighs both.
-    fn decide(&self, text: &str, reading: Option<&Reading>, own: Option<&(Certainty, Vec<f64>)>) -> RouteDecision {
+    /// `formula`: how sure that is. `ask`: gets Laya's own answer, one probability per option. That is slow, so it is only
+    /// called when it can change whether the app acts alone, or always with `thorough`.
+    fn decide(&self, text: &str, reading: Option<&Reading>, formula: Option<&Certainty>, thorough: bool, ask: impl FnOnce(&Certainty) -> Option<Vec<f64>>) -> RouteDecision {
         let head = self.heads.iter().rev().find(|h| h.reads == Reads::Letters || reading.is_some_and(|r| r.kind() == h.reads)).expect("letters are always there");
         let p = head.probabilities(text, reading.filter(|_| head.reads != Reads::Letters));
-        let (p, b, confidence, sure) = match own.filter(|(_, own)| head.reads == Reads::Layers && own.len() == p.len()) {
-            Some((formula, own)) => {
-                let v = formula.judge(&p, own, text, self.labels.iter().position(|l| l == LLM_ANSWER), head.accuracy);
-                (v.probabilities, v.pick, v.certainty, v.sure)
-            }
+        let llm_answer = self.labels.iter().position(|l| l == LLM_ANSWER);
+        let verdict = formula.filter(|_| head.reads == Reads::Layers).and_then(|f| f.quick(&p, text, llm_answer, head.accuracy).filter(|v| v.sure || !thorough)
+            .or_else(|| ask(f).filter(|own| own.len() == p.len()).map(|own| f.judge(&p, &own, text, llm_answer, head.accuracy))));
+        let (p, b, confidence, sure) = match verdict {
+            Some(v) => (v.probabilities, v.pick, v.certainty, v.sure),
             None => {
                 let b = best(&p);
                 let c = p[b];
@@ -383,27 +385,63 @@ impl Harness {
     }
 
     pub fn route(&self, bot_id: &str, spec: &RouterSpec, text: &str) -> RouteDecision {
+        let (decision, asked) = self.decide(bot_id, spec, text, false);
+        self.home.log("route.decide", json!({"bot_id": bot_id, "text": crate::text::first(text, 500), "decision": decision, "own_answer": asked}));
+        decision
+    }
+
+    /// The most likely option when no LLM can be asked. Here a slower and better guess is worth the wait.
+    pub fn best_guess(&self, bot_id: &str, spec: &RouterSpec, text: &str) -> String {
+        self.decide(bot_id, spec, text, true).0.label
+    }
+
+    /// The decision, and whether Laya was asked for its own answer.
+    fn decide(&self, bot_id: &str, spec: &RouterSpec, text: &str, thorough: bool) -> (RouteDecision, bool) {
         let started = Instant::now();
         let trained = self.trained(bot_id, spec);
+        let mut asked = false;
         let mut decision = match &trained {
             Some(t) if !text.trim().is_empty() => {
                 let decider = self.decider().filter(|d| d.id() == t.engine);
                 let scores = decider.as_ref().and_then(|d| self.readings(d, spec, &[text.trim().to_string()]).ok()).and_then(|s| s.into_iter().next());
-                let own = decider.as_ref().filter(|_| scores.is_some()).and_then(|d| self.own_answer(d, spec, text.trim()));
-                t.decide(text, scores.as_ref(), own.as_ref())
+                let formula = decider.as_ref().filter(|_| scores.is_some()).and_then(Decider::formula);
+                t.decide(text, scores.as_ref(), formula.as_ref(), thorough, |f| {
+                    asked = true;
+                    self.own_answer(decider.as_ref()?, f, spec, text.trim())
+                })
             }
             _ => RouteDecision { label: LLM_ANSWER.into(), confidence: 0.0, sure: false, source: "none".into(), probabilities: Map::new(), ms: 0.0 },
         };
         decision.ms = (started.elapsed().as_secs_f64() * 1e4).round() / 10.0;
-        self.home.log("route.decide", json!({"bot_id": bot_id, "text": crate::text::first(text, 500), "decision": decision}));
-        decision
+        (decision, asked)
+    }
+}
+
+/// What the classifier and Laya's own answer say about one message, each with its time. For examples/voices.rs.
+pub struct Voices {
+    pub learned: Vec<f64>,
+    pub own: Vec<f64>,
+    pub accuracy: f64,
+    pub ms: [f64; 2],
+}
+
+impl Harness {
+    pub fn voices(&self, bot_id: &str, spec: &RouterSpec, text: &str) -> Option<Voices> {
+        let started = Instant::now();
+        let (trained, decider) = (self.trained(bot_id, spec)?, self.decider()?);
+        let reading = self.readings(&decider, spec, &[text.trim().to_string()]).ok()?.pop()?;
+        let head = trained.heads.iter().rev().find(|h| h.reads == reading.kind())?;
+        let learned = head.probabilities(text, Some(&reading));
+        let first = started.elapsed().as_secs_f64() * 1e3;
+        let own = self.own_answer(&decider, &decider.formula()?, spec, text.trim())?;
+        Some(Voices { learned, own, accuracy: head.accuracy, ms: [first, started.elapsed().as_secs_f64() * 1e3 - first] })
     }
 }
 
 /// For examples/measure.rs: learns, then decides for each text.
 pub fn measure(spec: &RouterSpec, engine: &str, readings: Option<&[Reading]>, texts: &[(String, Option<Reading>)]) -> Vec<RouteDecision> {
     let (trained, _) = learn(spec, engine, readings).expect("enough examples");
-    texts.iter().map(|(t, s)| trained.decide(t, s.as_ref(), None)).collect()
+    texts.iter().map(|(t, s)| trained.decide(t, s.as_ref(), None, false, |_| None)).collect()
 }
 
 /// The texts that `readings` must cover, in order.
