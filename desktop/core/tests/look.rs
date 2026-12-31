@@ -324,3 +324,15 @@ fn a_question_about_a_shown_item_starts_from_its_own_page() {
     let m = say(&app, &id, "tell me more about the stellantis one, who gets the plant?");
     assert!(m["data"]["looked"][0]["url"] == "https://cars.example.com/stellantis", "{m}");
 }
+
+/// The program knows when an answer would only be a list of headlines, and says so to the LLM.
+#[test]
+fn results_that_are_only_titles_are_known() {
+    let of = |items: Value| harness::results::only_titles(json!({"items": items}).as_object().unwrap());
+    let bare = json!({"id": 1, "title": "Rain", "link": "https://a.example.com/1", "source": "The Paper"});
+    assert!(of(json!([bare])));
+    assert!(!of(json!([])));
+    assert!(!of(json!([{"title": "Rain", "link": "https://a.example.com/1", "text": "It rains. ".repeat(40)}])));
+    assert!(!of(json!([{"title": "Rain", "link": "https://a.example.com/1", "llm": {"summary": "It rains."}}])));
+    assert!(!of(json!([{"title": "18 degrees"}])));
+}

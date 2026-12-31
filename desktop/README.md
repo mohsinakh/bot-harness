@@ -106,6 +106,8 @@ of the bot's own reading actions, an MCP tool that only reads, or a calculation.
 to answer. Numbers such as [2] in its answer become links, put in by code, so no link is made up. It can only read, and it
 opens only addresses that the user or something found has named, so a page cannot make it carry anything out. A plan can hold
 the same as a step, `research`, for a report by itself; the next report knows the last one. Each bot has a switch for it.
+A question about an item of the last answer ("tell me more about the second story") starts from the page of that item. A schedule is
+an interval, a time of day, or a time on certain weekdays (`daily_at` with `on_days`).
 
 **A connector** is a folder with `connector.json` and `connector.js`. Before it is turned on, the app shows its websites,
 keys and actions. An update that wants more is off until you agree again.

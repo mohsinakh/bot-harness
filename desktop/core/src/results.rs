@@ -57,6 +57,13 @@ pub fn link(item: &Value) -> Option<&str> {
     ["link", "url", "html_url"].iter().filter_map(|k| item[k].as_str()).find(|l| l.starts_with("http"))
 }
 
+/// Items with links and without anything to read: no text of more than a few lines, and nothing that an llm step wrote.
+pub fn only_titles(data: &Data) -> bool {
+    let all = items(data);
+    !all.is_empty() && all.iter().all(|i| link(i).is_some() && i["llm"].is_null()
+        && i.as_object().is_some_and(|m| m.iter().all(|(k, v)| matches!(k.as_str(), "title" | "link" | "url" | "html_url" | "id") || v.as_str().is_none_or(|t| t.chars().count() < 160))))
+}
+
 /// Titles in bold become links to their pages, where the LLM left the link out. `shown` holds {title, link}.
 pub fn link_titles(text: &str, shown: &[Value]) -> String {
     let mut out = text.to_string();
