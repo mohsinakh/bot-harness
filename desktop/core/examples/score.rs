@@ -141,8 +141,7 @@ fn main() {
             let step = (all.len() / most.min(all.len())).max(1);
             for (text, label) in all.into_iter().step_by(step) {
                 let mut r = ask(&bot.id, &text);
-                let got = r["label"].as_str().unwrap_or("-").to_string();
-                let got = if got == "look_up" { "llm_answer".into() } else { got };
+                let got = r["action"].as_str().filter(|a| !a.is_empty() && *a != "look_up").unwrap_or("llm_answer").to_string();
                 r["wanted"] = label.clone().into();
                 r["right"] = (got == label).into();
                 rows.push(r);
@@ -189,7 +188,7 @@ fn main() {
     let mut times: Vec<f64> = rows.iter().filter_map(|r| r["s"].as_f64()).collect();
     times.sort_by(f64::total_cmp);
     for r in &rows {
-        println!("{} {:>6.1}s {} {} | {} -> {} {}", if r["right"] == true { "ok   " } else { "WRONG" }, r["s"].as_f64().unwrap_or(0.0), r["llm"]["calls"], r["llm"]["prompt_tokens"], r["text"].as_str().unwrap_or(""), r["label"], r["by"]);
+        println!("{} {:>6.1}s {} {} | {} -> {} {}", if r["right"] == true { "ok   " } else { "WRONG" }, r["s"].as_f64().unwrap_or(0.0), r["llm"]["calls"], r["llm"]["prompt_tokens"], r["text"].as_str().unwrap_or(""), r["action"], r["by"]);
     }
     println!("\n{part}: {} of {n} right; per message {:.2} calls, {:.0} tokens in, {:.0} out; median {:.1} s, mean {:.1} s", rows.iter().filter(|r| r["right"] == true).count(),
         sum("calls") / n, sum("prompt_tokens") / n, sum("completion_tokens") / n, times[times.len() / 2], times.iter().sum::<f64>() / n);
