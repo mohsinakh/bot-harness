@@ -532,3 +532,30 @@ fn links_stay_whole_and_the_llm_is_asked_once() {
     app.call("run", json!({"id": id, "action": "show_stories"})).unwrap(); // the plain list, as after a scheduled run
     assert!(last(&wait(&app, &id))["text"].as_str().unwrap().contains(&link));
 }
+
+/// Two slips of small models that used to end a set-up: a script that only keeps a list is planned as one that writes outside
+/// the bot, and the example messages for the router come back as broken JSON.
+#[test]
+fn a_list_bot_is_ready_in_spite_of_two_slips() {
+    let net = Fake::new();
+    let plan = json!({"summary": "Keeps a list.", "needs": [], "hosts": [], "schedules": [], "assumptions": [], "test_args": {"add_item": {"item": "milk"}}, "actions": [
+        {"name": "add_item", "description": "The user wants something on the list", "args": [{"name": "item", "type": "string", "description": "The thing", "required": true}],
+         "steps": [{"kind": "script", "file": "add_item.js", "effect": "write", "purpose": "Adds args.item to ctx.state key list. Items: id, title."}]}]});
+    llm(&net, move |system, text| {
+        if system.contains("A small fast model") {
+            return "{\"instructions\": \"Which?\", \"examples\": {\"add_item\": [\"add \"milk\" now\", ".into();
+        }
+        if system.contains("You write one small JavaScript") {
+            assert!(!text.contains("effect=\"write\""), "{text}");
+            return "```js\nfunction run(ctx, args, data) {\n  const list = [...ctx.state.get('list', []), args.item];\n  ctx.state.set('list', list);\n  return {items: list.map((t, i) => ({id: String(i), title: t}))};\n}\n```".into();
+        }
+        builder_llm(system, text, &plan).unwrap_or_else(|| json!({"option": "add_item"}).to_string())
+    });
+    let app = app(&net);
+    let id = app.call("create", json!({"purpose": "keep my shopping list"})).unwrap()["id"].as_str().unwrap().to_string();
+    let r = wait(&app, &id);
+    assert_eq!(r["status"], "awaiting_confirm", "{}", texts(&r));
+    app.call("confirm", json!({"id": id})).unwrap();
+    let r = wait(&app, &id);
+    assert_eq!(r["status"], "ready", "{}", texts(&r));
+}

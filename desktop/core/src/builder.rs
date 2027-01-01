@@ -806,7 +806,15 @@ impl Harness {
         let (mut draft, mut few) = (Lessons::default(), vec![]);
         for _ in 0..2 {
             let prompt = Prompts { h: self }.router(&said[said.len().saturating_sub(20)..], &actions, per_action, &few);
-            let more = Lessons::read(self.json_value(&prompt, &Lessons::schema(), opts("setup.router").max(500 + 20 * (per_action * labels.len() + 45)))?);
+            let more = match self.json_value(&prompt, &Lessons::schema(), opts("setup.router").max(500 + 20 * (per_action * labels.len() + 45))) {
+                Ok(more) => Lessons::read(more),
+                // The bot is built and tested by now. With few examples the LLM picks the action more often, and that is better than no bot.
+                Err(e) if matches!(e.why, crate::wire::Why::BadReply | crate::wire::Why::BadFormat | crate::wire::Why::TooLong) => {
+                    self.home.log("error", json!({"where": "setup.router", "error": format!("{e:?}")}));
+                    break;
+                }
+                Err(e) => return Err(e.into()),
+            };
             if draft.instructions.is_empty() {
                 draft.instructions = more.instructions;
             }

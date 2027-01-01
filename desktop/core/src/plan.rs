@@ -400,8 +400,13 @@ impl Harness {
         ask_instead_of_guessing(d, said);
         // A folder is named by its key. Plans like to call it a setting, and then no script that follows them works.
         let folders: Vec<String> = d.plan.needs_of(NeedKind::Folder).map(|n| n.key.clone()).collect();
+        // Keeping a list in ctx.state changes nothing outside the bot. Called a write step all the same, the script would be sent back until it writes to something made up.
+        let nowhere = d.plan.hosts.is_empty() && d.plan.tools.is_empty() && !d.plan.needs_of(NeedKind::Folder).any(|n| n.access == Effect::Write);
         for step in d.plan.actions.iter_mut().flat_map(|a| &mut a.steps) {
             if let Step::Script(s) = step {
+                if nowhere && !["ctx.files", "ctx.http", "ctx.mcp"].iter().any(|w| s.purpose.contains(w)) {
+                    s.effect = Effect::Read;
+                }
                 for key in &folders {
                     for wrong in [format!("ctx.settings.{key}"), format!("$settings.{key}"), format!("settings.{key}")] {
                         s.purpose = s.purpose.replace(&wrong, key);
