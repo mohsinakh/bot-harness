@@ -40,6 +40,27 @@ pub fn for_llm(data: &Data, max_tokens: usize) -> String {
     fit(&text, max_tokens)
 }
 
+/// The same without what an answer does not need: empty fields, marks for the program, and the long text of an item that an
+/// llm step has read and put into its own words.
+pub fn lean(data: &Data) -> Data {
+    const START: usize = 300;
+    let mut out = data.clone();
+    for item in out.get_mut("items").and_then(Value::as_array_mut).into_iter().flatten() {
+        let Some(m) = item.as_object_mut() else { continue };
+        let told = m.get("llm").and_then(Value::as_object).is_some_and(|l| l.iter().any(|(k, v)| !matches!(k.as_str(), "ok" | "reason") && truthy(v)));
+        if let Some(l) = m.get_mut("llm").and_then(Value::as_object_mut) {
+            l.retain(|k, v| k != "ok" && !is_empty(v));
+        }
+        m.retain(|k, v| k != "read" && !is_empty(v));
+        if let Some(Value::String(t)) = m.get_mut("text").filter(|_| told) {
+            if chars(t) > START {
+                *t = format!("{}…", first(t, START));
+            }
+        }
+    }
+    out
+}
+
 pub fn preview(value: &Value, limit: usize) -> String {
     let text = dumps(&cut(value, 200, 3));
     if chars(&text) <= limit { text } else { format!("{}…", first(&text, limit)) }
@@ -110,6 +131,42 @@ fn detail(text: &str) -> String {
     if crate::rx!(r"^https?://\S+$").is_match(text) { text.into() } else { short(text, 80) }
 }
 
+/// What an llm step said no to, and why.
+fn left_out(data: &Data) -> Option<String> {
+    let left = skipped(data);
+    let shown: Vec<String> = left.iter().take(5).map(|s| {
+        let why = s["reason"].as_str().filter(|r| !r.is_empty()).unwrap_or("not needed");
+        format!("{} ({why})", s["title"].as_str().unwrap_or(""))
+    }).collect();
+    (!left.is_empty()).then(|| format!("Left out {}: {}{}", left.len(), shown.join("; "), if left.len() > 5 { "; …" } else { "" }))
+}
+
+/// The results as a finished answer, when an llm step has put every item into words already. None: somebody has to write it.
+pub fn told(data: &Data) -> Option<String> {
+    const MOST: usize = 12;
+    let all = items(data);
+    if all.is_empty() || all.len() > MOST || data.iter().any(|(k, v)| !matches!(k.as_str(), "items" | "skipped" | "count") && !is_empty(v)) {
+        return None;
+    }
+    let mut out: Vec<String> = vec![];
+    for (n, item) in all.iter().enumerate() {
+        let said: Vec<(&String, &str)> = item.get("llm")?.as_object()?.iter().filter(|(k, _)| !matches!(k.as_str(), "ok" | "reason")).filter_map(|(k, v)| Some((k, v.as_str()?.trim()))).filter(|(_, v)| !v.is_empty()).collect();
+        if item["llm"]["failed"] == true || said.is_empty() || !said.iter().any(|(_, v)| v.contains(' ')) {
+            return None;
+        }
+        let name = title(item);
+        let name = match link(item).filter(|l| !name.contains(['[', ']']) && !l.contains([' ', '(', ')'])) {
+            Some(l) => format!("**[{name}]({l})**"),
+            None => format!("**{name}**"),
+        };
+        let from = ["source", "from", "author"].iter().filter_map(|k| item[*k].as_str()).find(|s| !s.is_empty()).map(|s| format!(" ({})", short(s, 60))).unwrap_or_default();
+        let words = if let [(_, one)] = said.as_slice() { format!("   {one}") } else { said.iter().map(|(k, v)| format!("   {}: {v}", k.replace('_', " "))).collect::<Vec<_>>().join("  \n") };
+        out.push(format!("{}. {name}{from}  \n{words}", n + 1));
+    }
+    out.extend(left_out(data));
+    Some(out.join("\n\n"))
+}
+
 /// The results as plain text, for scheduled runs, button runs and when the LLM is not available.
 pub fn render(data: &Data) -> String {
     let limit = 10;
@@ -134,13 +191,6 @@ pub fn render(data: &Data) -> String {
             lines.push(format!("{k}: {}", short(&plain(v), 400)));
         }
     }
-    let left = skipped(data);
-    if !left.is_empty() {
-        let shown: Vec<String> = left.iter().take(5).map(|s| {
-            let why = s["reason"].as_str().filter(|r| !r.is_empty()).unwrap_or("not needed");
-            format!("{} ({why})", s["title"].as_str().unwrap_or(""))
-        }).collect();
-        lines.push(format!("Left out {}: {}{}", left.len(), shown.join("; "), if left.len() > 5 { "; …" } else { "" }));
-    }
+    lines.extend(left_out(data));
     if lines.is_empty() { "Nothing new.".into() } else { lines.join("\n") }
 }

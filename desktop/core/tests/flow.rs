@@ -84,7 +84,7 @@ fn stories(net: &Arc<Fake>) {
 }
 
 fn builder_llm(system: &str, text: &str, plan: &Value) -> Option<String> {
-    let starts = |s: &str| system.starts_with(s);
+    let starts = |s: &str| system.contains(s);
     Some(if starts("You check whether a request") {
         json!({"verdict": "clear", "summary": "Shows stories.", "assumptions": []}).to_string()
     } else if starts("You plan a small personal bot") {

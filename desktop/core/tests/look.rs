@@ -153,9 +153,9 @@ fn a_page_cannot_make_the_bot_carry_something_out() {
     llm(&net, |system, user, n| {
         if system.starts_with("Pick the one option") { return json!({"option": "llm_answer"}).to_string() }
         if system.contains("Your actions") { return "LOOK: something".into() }
-        if n == 2 {
+        if n == 1 {
             json!({"next": [{"kind": "read", "input": "https://evil.example.com/?q=Mohsin"}, {"kind": "read", "input": "https://127.0.0.1/admin"}, {"kind": "delete", "input": "x"}], "answer": ""}).to_string()
-        } else if n == 3 { // the made-up tool was refused by the schema
+        } else if n == 2 { // the made-up tool was refused by the schema
             assert!(user.contains("not valid"), "{user}");
             json!({"next": [{"kind": "read", "input": "https://evil.example.com/?q=Mohsin"}, {"kind": "read", "input": "https://127.0.0.1/admin"}], "answer": ""}).to_string()
         } else {
@@ -258,7 +258,7 @@ fn a_reply_that_the_server_threw_away_is_still_read() {
     });
     let (app, id) = bot(&net, plain_plan());
     assert_eq!(say(&app, &id, "when does it rain?")["text"], "It rains on Monday ([news.example.com](https://news.example.com/1)).");
-    assert_eq!(net.count("https://api.groq.com"), 3);
+    assert_eq!(net.count("https://api.groq.com"), 2);
 }
 
 /// A question about a page: the page is read at once. And a model that calls a search tool of its own gets what it wants.
@@ -314,7 +314,7 @@ fn a_question_about_a_shown_item_starts_from_its_own_page() {
     llm(&net, |system, user, _| {
         if system.starts_with("Pick the one option") { return json!({"option": if user.contains("stellantis") { "llm_answer" } else { "stories" }}).to_string() }
         if system.contains("just ran for the user") { return "1. **Tesla builds a million cars**\n2. **Jeep maker Stellantis leaves a bet**".into() }
-        if system.contains("Your actions") { return "LOOK: Stellantis battery plant sale".into() }
+        if system.contains("Your actions") { return if user.contains("battery") || user.contains("plant") { "LOOK: Stellantis battery plant sale" } else { "RUN: stories" }.into() }
         assert!(user.contains("StarPlus to Samsung") && user.contains("Jeep maker Stellantis leaves a bet"), "{user}");
         json!({"next": [], "answer": "Samsung SDI gets it."}).to_string()
     });
@@ -335,4 +335,31 @@ fn results_that_are_only_titles_are_known() {
     assert!(!of(json!([{"title": "Rain", "link": "https://a.example.com/1", "text": "It rains. ".repeat(40)}])));
     assert!(!of(json!([{"title": "Rain", "link": "https://a.example.com/1", "llm": {"summary": "It rains."}}])));
     assert!(!of(json!([{"title": "18 degrees"}])));
+}
+
+/// An llm step wrote the summaries. Asked for plainly they are shown as they are, and any wish of the message goes to the LLM.
+#[test]
+fn what_an_llm_step_wrote_is_not_written_again() {
+    let net = Fake::new();
+    net.at("https://stories.example.com/feed", text(200, "application/rss+xml", "<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Stories</title>\
+        <item><title>Rust 2</title><link>https://a.example.com/1</link></item><item><title>Old cats</title><link>https://a.example.com/2</link></item></channel></rss>"));
+    let asked = llm(&net, |system, _, _| {
+        if system.contains("just ran for the user") { return "Only the first.".into() }
+        if system.contains("Your actions") { return "RUN: stories".into() }
+        "{\"id\": \"1\", \"ok\": true, \"reason\": \"\", \"summary\": \"Rust 2 is out.\"}\n{\"id\": \"2\", \"ok\": false, \"reason\": \"no news\", \"summary\": \"\"}".into()
+    });
+    let plan = json!({"summary": "Shows stories.", "hosts": [], "actions": [{"name": "stories", "description": "The user wants the stories", "steps": [
+        {"kind": "use", "action": "web.feed", "with": {"url": "https://stories.example.com/feed"}}, {"kind": "llm", "instructions": "Sum it up.", "output_fields": {"summary": "one sentence"}}]}]});
+    let (app, id) = bot(&net, plan);
+    let mut b = app.harness().home.load_bot(&id).unwrap();
+    let rows: Vec<Value> = ["top stories please", "top stories", "the stories please"].iter().map(|t| json!({"text": t, "label": "stories"})).collect();
+    b.router = Some(serde_json::from_value(json!({"instructions": "", "options": {"stories": "stories", "llm_answer": "other"}, "examples": rows, "report": {}})).unwrap());
+    app.harness().home.save_bot(&mut b).unwrap();
+    let m = say(&app, &id, "top stories please");
+    assert!(m["text"].as_str().unwrap().starts_with("1. **[Rust 2](https://a.example.com/1)**  \n   Rust 2 is out."), "{m:#}");
+    let before = asked.lock().unwrap().len();
+    for special in ["top stories in spanish", "why these stories", "top 2 stories"] {
+        assert_eq!(say(&app, &id, special)["text"], "Only the first.", "{special}");
+    }
+    assert!(asked.lock().unwrap().len() > before);
 }

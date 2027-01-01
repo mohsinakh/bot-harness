@@ -116,7 +116,7 @@ fn llm(net: &Arc<Fake>) {
         if !r.url.ends_with("/chat/completions") { return None; }
         let body = r.json();
         let system: String = body["messages"].as_array().unwrap().iter().filter(|m| m["role"] == "system").map(|m| m["content"].as_str().unwrap()).collect();
-        let is = |s: &str| system.starts_with(s);
+        let is = |s: &str| system.contains(s);
         let said = if is("You check whether a request") { json!({"verdict": "clear", "summary": "Shows stories.", "assumptions": []}).to_string() }
             else if is("You plan a small personal bot") { if system.contains("\"reply\"") || body.to_string().contains("make it shorter") { json!({"reply": "Shorter now.", "plan": plan}).to_string() } else { plan.to_string() } }
             else if is("You write one small JavaScript") { "```js\nfunction run(ctx, args, data) {\n  return {items: ctx.http.get('https://stories.example.com/top').check().json().map((s) => ({id: String(s.id), title: s.title}))};\n}\n```".into() }

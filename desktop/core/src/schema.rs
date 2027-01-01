@@ -42,11 +42,14 @@ fn ts_type(s: &Value) -> String {
     if let Some(c) = s.get("const") {
         return dumps(c);
     }
-    if let Some(options) = s["enum"].as_array() {
+    if let Some(options) = s["enum"].as_array().filter(|_| s["said"].is_null()) { // "said": the prompt has listed them already
         return options.iter().map(dumps).collect::<Vec<_>>().join("|");
     }
     if let Some(all) = variants(s) {
         return all.iter().map(ts_type).collect::<Vec<_>>().join("|");
+    }
+    if s["said"].is_string() {
+        return "string".into();
     }
     match s["type"].as_str() {
         Some("array") => {
@@ -60,7 +63,7 @@ fn ts_type(s: &Value) -> String {
 }
 
 fn note(s: &Value) -> String {
-    let mut parts: Vec<String> = s["description"].as_str().map(crate::text::squeeze).into_iter().collect();
+    let mut parts: Vec<String> = [&s["description"], &s["said"]].iter().filter_map(|t| t.as_str()).map(crate::text::squeeze).collect();
     for (key, words) in [("minimum", ">="), ("maximum", "<="), ("pattern", "matches "), ("minLength", "min length "), ("minItems", "min items "), ("maxItems", "max items ")] {
         if let Some(v) = s.get(key) {
             parts.push(format!("{words}{}", crate::text::plain(v)));

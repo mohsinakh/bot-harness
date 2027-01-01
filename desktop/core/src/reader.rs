@@ -309,6 +309,19 @@ fn pieces(text: &str) -> Vec<String> {
     out
 }
 
+/// A piece without the menu at its top: many short lines without a number, such as the languages of a website.
+fn after_menu(piece: &str) -> &str {
+    let (mut at, mut lines) = (0, 0);
+    for l in piece.split_inclusive('\n') {
+        if chars(l) >= 30 || l.starts_with('#') || l.contains(|c: char| c.is_ascii_digit()) || l.trim_end().ends_with(['.', ':', '!', '?']) {
+            break;
+        }
+        at += l.len();
+        lines += usize::from(!l.trim().is_empty());
+    }
+    if lines >= 5 { &piece[at..] } else { piece }
+}
+
 /// What of a text belongs to the question, at most `room` tokens, in the order of the text, with "…" where something is
 /// left out. The start always comes along, because it says what the text is about.
 pub fn passages(text: &str, question: &str, room: usize) -> String {
@@ -316,26 +329,30 @@ pub fn passages(text: &str, question: &str, room: usize) -> String {
         return text.trim().into();
     }
     let all = pieces(text);
-    let texts: Vec<&str> = all.iter().map(String::as_str).collect();
+    let mut texts: Vec<&str> = all.iter().map(String::as_str).collect();
+    let top = texts.iter().position(|t| !after_menu(t).trim().is_empty()).unwrap_or(0);
+    if let Some(t) = texts.get_mut(top) {
+        *t = after_menu(t);
+    }
     let wanted = keys(question);
     let mut order: Vec<(f64, usize)> = scores(&texts, &wanted).into_iter().zip(0..).collect();
     if order.iter().all(|(s, _)| *s <= 0.0) { // nothing to go by: from the top
         order.iter_mut().for_each(|(s, i)| *s = 1.0 / (*i as f64 + 1.0));
     }
     order.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
-    let start = first(texts.first().unwrap_or(&""), (room * 3 / 4).min(450));
+    let start = first(texts.get(top).unwrap_or(&""), (room * 3 / 4).min(450));
     let mut used = estimate_tokens(start);
-    let mut chosen: Vec<(usize, &str)> = vec![(0, start)];
+    let mut chosen: Vec<(usize, &str)> = vec![(top, start)];
     for (score, i) in order {
         let size = estimate_tokens(texts[i]) + 2;
         if score <= 0.0 || used >= room {
             break;
         }
-        if i == 0 && start.len() == texts[0].len() || used + size > room {
+        if i == top && start.len() == texts[top].len() || used + size > room {
             continue;
         }
-        if i == 0 {
-            chosen[0].1 = texts[0];
+        if i == top {
+            chosen[0].1 = texts[top];
         } else {
             chosen.push((i, texts[i]));
         }
@@ -363,7 +380,11 @@ pub fn passages(text: &str, question: &str, room: usize) -> String {
 /// The links of a page that fit the question best: their numbers, counted from 1.
 pub fn fitting_links(page: &Page, question: &str, most: usize) -> Vec<usize> {
     let texts: Vec<String> = page.links.iter().map(|(words, to)| format!("{words} {}", rx!(r"[/_\-.?=&]+").replace_all(to.split_once("://").map_or("", |x| x.1).split_once('/').map_or("", |x| x.1), " "))).collect();
-    let mut order: Vec<(f64, usize)> = scores(&texts.iter().map(String::as_str).collect::<Vec<_>>(), &keys(question)).into_iter().zip(1..).filter(|(s, _)| *s > 0.0).collect();
+    // One shared word, such as a year, is in half of the links of a news page.
+    let wanted: Vec<String> = keys(question).into_iter().filter(|w| !w.chars().all(|c| c.is_ascii_digit())).collect();
+    let least = wanted.len().min(2);
+    let shared = |t: &String| { let has = keys(t); wanted.iter().filter(|w| has.contains(w)).count() };
+    let mut order: Vec<(f64, usize)> = scores(&texts.iter().map(String::as_str).collect::<Vec<_>>(), &wanted).into_iter().zip(1..).filter(|(s, i)| *s > 0.0 && shared(&texts[i - 1]) >= least).collect();
     order.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
     let mut out: Vec<usize> = order.into_iter().take(most).map(|(_, i)| i).collect();
     out.sort_unstable();
@@ -424,5 +445,21 @@ mod tests {
     fn links_are_found_by_their_words_and_their_address() {
         let page = Page { links: vec![("Home page".into(), "https://x.com/".into()), ("Read more".into(), "https://x.com/pricing/teams".into()), ("Imprint".into(), "https://x.com/i".into())], ..Page::default() };
         assert_eq!(fitting_links(&page, "what is the pricing for teams", 5), vec![2]);
+    }
+
+    #[test]
+    fn an_excerpt_does_not_start_with_a_menu() {
+        let menu = ["English", "Deutsch", "Français", "Italiano", "Polski", "Svenska"].join("\n");
+        let filler = "This sentence is about nothing of interest to anybody, and there are many of its kind on this page. ".repeat(60);
+        let text = format!("{menu}\n\n\n{}\n\n{filler}\n\nThe rent in Pune rose by a tenth, and the city says that it will rise again.", "The city council has met. ".repeat(12));
+        let cut = passages(&text, "rent in pune", 200);
+        assert!(cut.contains("The city council has met") && cut.contains("The rent in Pune rose") && !cut.contains("Deutsch"), "{cut}");
+    }
+
+    #[test]
+    fn a_link_needs_more_than_a_year_in_common_with_the_question() {
+        let links = [("New Year Sale 2027", "https://a.com/sale"), ("Stellantis sells its battery plant", "https://a.com/x"), ("Battery", "https://a.com/y")];
+        let page = Page { links: links.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect(), ..Page::default() };
+        assert_eq!(fitting_links(&page, "stellantis battery plant 2027", 6), [2]);
     }
 }

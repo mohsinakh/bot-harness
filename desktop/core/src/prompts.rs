@@ -68,9 +68,10 @@ impl Prompts<'_> {
 
     // ---------- 1. scope ----------
     pub fn scope(&self, request: &str, asked: bool) -> Vec<Msg> {
-        let rules = format!(r#"You check whether a request for a small personal bot is clear enough to build. You do not build it.
+        // The request for the plan begins with the same text, so a provider can reuse what it has read.
+        let rules = format!(r#"{}
 
-{}
+You check whether a request for a small personal bot is clear enough to build. You do not build it.
 
 Pick one verdict:
 - "clear": you can name what the bot reads and what it produces. Missing details such as times, limits or tone are NOT a reason to ask. Choose a sensible default and list it under assumptions.
@@ -101,7 +102,7 @@ Example: "post my photos on instagram every day"
 
     // ---------- 2. plan ----------
     fn plan_rules(&self) -> String {
-        format!("You plan a small personal bot that runs on the user's computer. Others write the code later. You only plan.\n\n{}\n{PLAN_RULES}\n\
+        format!("{}\n\nYou plan a small personal bot that runs on the user's computer. Others write the code later. You only plan.\n{PLAN_RULES}\n\
             Example of a complete plan, for the request \"{EXAMPLE_REQUEST}\":\n{}\n\n\
             Example of a step that writes, for a bot that is asked to save summaries as files:\n{}\n\n{DATA_RULE}",
             self.capabilities(), dumps(&example_plan()), dumps(&json!({"kind": "script", "file": "save_summaries.js", "effect": "write", "only_ok": true,
