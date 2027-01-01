@@ -42,6 +42,10 @@ const MAY_FIT: f64 = 0.1;
 /// Small models mix the lines up: "RUN: LOOK", "RUN: LOOK: words", or "LOOK" with nothing after it, which can only mean the message itself.
 fn one_command(reply: &str, text: &str) -> String {
     let reply = crate::rx!(r"\bRUN:\s*(LOOK|CHANGE)\b:?").replace_all(reply, "$1:");
+    // Made-up results under a copy of the program's own mark. They are never shown, but the mark says what should have run.
+    if let Some(c) = crate::rx!(r"^\W*results of (\w+) at \d").captures(&reply) {
+        return if &c[1] == LOOK_UP { format!("LOOK: {}", head(&crate::text::squeeze(text), 300)) } else { format!("RUN: {}", &c[1]) };
+    }
     if crate::rx!(r#"^(?:[\s`*"']*LOOK:?[\s`*"'.]*)+$"#).is_match(&reply) {
         return format!("LOOK: {}", head(&crate::text::squeeze(text), 300));
     }
@@ -1081,6 +1085,8 @@ mod tests {
             ("RUN: CHANGE: show five", "CHANGE: show five"),
             ("LOOK: area of Goa", "LOOK: area of Goa"),
             ("RUN: look_around", "RUN: look_around"),
+            ("[results of look_up at 2027-01-01 07:57]\n500 USD is 38,000 INR.", "LOOK: goa or sikkim?"),
+            ("[results of forecast at 2027-01-01 07:57]\nSunny.", "RUN: forecast"),
             ("Goa is smaller.", "Goa is smaller."),
         ] {
             assert_eq!(one_command(reply, "goa  or sikkim?"), want, "{reply}");
