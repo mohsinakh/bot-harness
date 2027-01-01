@@ -393,6 +393,10 @@ impl Home {
         let mut out = Vec::new();
         for path in files.iter().rev() {
             for line in fs::read_to_string(path).unwrap_or_default().lines().rev() {
+                // Every LLM request is in there in full, so a line is only taken apart when it can be one that is wanted.
+                if [bot_id, run_id, kind].iter().flatten().any(|wanted| !line.contains(*wanted)) {
+                    continue;
+                }
                 let Ok(e) = serde_json::from_str::<Value>(line) else { continue };
                 let differs = |field: &str, wanted: Option<&str>| wanted.is_some_and(|w| e[field].as_str() != Some(w));
                 if differs("bot_id", bot_id) || differs("run_id", run_id) || kind.is_some_and(|k| !e["kind"].as_str().unwrap_or("").starts_with(k)) {
