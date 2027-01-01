@@ -427,6 +427,7 @@ impl Harness {
                     n.value = old.value.clone();
                 }
             }
+            crate::plan::drop_kept_settings(&mut draft.plan);
             self.complete_plan(draft, said, p.llm_note(), before.is_none());
             problems = self.plan_problems(&draft.plan);
             if attempt == 0 {

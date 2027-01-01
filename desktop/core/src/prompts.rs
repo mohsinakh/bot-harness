@@ -66,6 +66,11 @@ impl Prompts<'_> {
         out
     }
 
+    /// Without it a model takes a date from its training for one that is still to come. Behind the rules, so those stay the same from day to day.
+    fn today(&self) -> String {
+        format!("Today is {}.", (self.h.clock)().format("%A %Y-%m-%d"))
+    }
+
     // ---------- 1. scope ----------
     pub fn scope(&self, request: &str, asked: bool) -> Vec<Msg> {
         // The request for the plan begins with the same text, so a provider can reuse what it has read.
@@ -118,6 +123,7 @@ Example: "post my photos on instagram every day"
         if let Some(last) = last {
             text += &format!("\n\n{}", self.data("YOUR_LAST_PLAN", last, 14_000));
         }
+        text += &format!("\n\n{}", self.today());
         text += LAST_LOOK;
         vec![system(self.plan_rules()), user(text + &fix_these(problems))]
     }
@@ -139,6 +145,7 @@ reply is in the user's language."#, self.block("REQUEST", request, 6000), self.d
         if let Some(last) = last {
             text += &format!("\n{}", self.data("YOUR_LAST_ANSWER", last, 14_000));
         }
+        text += &format!("\n\n{}", self.today());
         vec![system(self.plan_rules()), user(text + &fix_these(problems))]
     }
 
@@ -402,7 +409,7 @@ Rules:
    Prefer ready actions and APIs that need no key. label and why are plain words for a non-programmer.
 11. schedules: only if the job should run by itself. Set exactly one of every_minutes or daily_at ("HH:MM"). For certain days of the week add on_days to daily_at: every Monday morning is "daily_at": "08:00", "on_days": ["mon"]. A scheduled action that shows news names the period, for a daily one the last 24 hours, and remembers nothing: the user can ask for the same thing by message and must see it again.
 12. args: only what changes from message to message. What the request is about (the topic, the search word, the city) is "required": true without a default: the bot asks when it is missing. Never invent a default for it. Only side details (how many) are optional with a default. A date arg may have the default "today" or "yesterday".
-13. test_args: harmless real values for the first test run of every action that has args.
+13. test_args: harmless real values for the first test run of every action that has args. They must fit what the action is for: a date that is still to come for a countdown.
 14. description: what the user asks for, "The user wants ...", at most 20 words. A small model picks the action by it. No timing and no technique: "The user wants the new bugs", not "Every day at 19:00 fetch the issues".
 15. label, why, summary, description and assumptions are in the user's language. Names, keys and files are in English.
 "#;

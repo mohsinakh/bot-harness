@@ -255,3 +255,16 @@ fn results_are_lean_for_the_llm() {
     assert_eq!((&items[0]["llm"], &items[1]["llm"], &items[1]["n"]), (&json!({"summary": "It is short."}), &json!({"reason": "fits"}), &json!(0)));
     assert!(items[0].get("read").is_none() && items[0].get("author").is_none() && lean["count"] == 2);
 }
+
+/// What the bot keeps by itself is no setting that the user has to fill in first.
+#[test]
+fn a_list_that_the_bot_keeps_is_no_setting() {
+    use serde_json::json;
+    for (purpose, left) in [("Read ctx.state.things, push ctx.args.item, write back.", 0), ("Add to ctx.state key things: [{id, title}].", 0), ("ctx.state.get(\"things\", [])", 0),
+        ("Show at most ctx.settings.things items, remember in ctx.state.things.", 1), ("Show the setting things.", 1)] {
+        let mut plan: harness::models::Plan = serde_json::from_value(json!({"summary": "s", "needs": [{"kind": "setting", "key": "things", "label": "Things", "why": "", "value": []}],
+            "actions": [{"name": "add", "description": "d", "steps": [{"kind": "script", "file": "a.js", "purpose": purpose}]}]})).unwrap();
+        harness::plan::drop_kept_settings(&mut plan);
+        assert_eq!(plan.needs.len(), left, "{purpose}");
+    }
+}

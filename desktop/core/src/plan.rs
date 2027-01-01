@@ -670,6 +670,15 @@ fn typed(old: &Value, value: &Value, today: NaiveDate) -> Result<Value, String> 
     args::coerce(&ArgSpec { name: "value".into(), kind, ..ArgSpec::default() }, value, today).map_err(|e| e.trim_start_matches("value ").to_string())
 }
 
+/// A list that the bot keeps in ctx.state is sometimes planned as a setting as well. The card would then ask the user to fill it in.
+pub fn drop_kept_settings(plan: &mut Plan) {
+    let said: String = plan.scripts().iter().map(|s| s.purpose.as_str()).collect::<Vec<_>>().join("\n");
+    plan.needs.retain(|n| {
+        let named = |place: &str| regex::Regex::new(&format!(r#"\b{place}\W+(?:(?:get|set|key)\W+)?{}\b"#, regex::escape(&n.key))).is_ok_and(|r| r.is_match(&said));
+        n.kind != NeedKind::Setting || !named("state") || named("settings")
+    });
+}
+
 /// Settings on the card that change nothing, because no script reads them and no other step mentions them.
 pub fn unused_settings<'p>(plan: &'p Plan, sources: &[(String, String)]) -> Vec<&'p Need> {
     let mut used: String = sources.iter().map(|(_, s)| s.as_str()).collect::<Vec<_>>().join("\n");
