@@ -52,6 +52,10 @@ impl Decider {
     pub fn reads_layers(&self) -> bool {
         matches!(self, Decider::Own { .. })
     }
+    /// How far to trust these weights. None: they come without it, or it is not Laya inside the app.
+    pub fn formula(&self) -> Option<Certainty> {
+        if let Decider::Own { folder } = self { Certainty::read(folder) } else { None }
+    }
     fn request(&self, path: &str, body: Option<&Value>) -> Request {
         let (base, key) = match self {
             Decider::Jev { key, .. } => (JEV, Some(key)),
@@ -133,18 +137,16 @@ impl Harness {
         Ok(out)
     }
 
-    /// Laya's own answer to a message, one probability per option, and the formula that weighs it. None: these weights come
-    /// without the formula.
-    pub fn own_answer(&self, d: &Decider, spec: &RouterSpec, text: &str) -> Option<(Certainty, Vec<f64>)> {
+    /// Laya's own answer to a message, one probability per option. It reads all options for that, so it is slow.
+    pub fn own_answer(&self, d: &Decider, formula: &Certainty, spec: &RouterSpec, text: &str) -> Option<Vec<f64>> {
         let Decider::Own { folder } = d else { return None };
-        let formula = Certainty::read(folder)?;
         let laya = self.laya(folder).ok()?;
         let options: Vec<(String, String)> = spec.options.iter().map(|(name, about)| {
             let known = spec.examples.iter().filter(|e| e.label == *name).map(|e| e.text.as_str());
             (name.clone(), certainty::with_examples(about.as_str().unwrap_or_default(), &certainty::closest(text, known, formula.shown)))
         }).collect();
         let answer = laya.answer(&laya.question(certainty::QUESTION, &options, if formula.shown > 0 { 384 } else { 256 }), &[text])?.pop()?;
-        Some((formula, answer.into_iter().map(f64::from).collect()))
+        Some(answer.into_iter().map(f64::from).collect())
     }
 
     /// Does it answer, and does it take the key? Costs nothing. The answer says what it is in a few words.

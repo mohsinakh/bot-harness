@@ -83,7 +83,22 @@ Repeat it: `cargo run --release --example measure -- final <folder>`, `cargo run
 **The fine-tuned Laya** is a folder of the same form, with a `decide.json` next to the weights. With that file Laya's own answer
 has a say: it reads the options, each with the two examples closest to the message, and a small formula weighs that against the
 classifier (`core/src/certainty.rs`). That takes 0.3 seconds per message on an M1 instead of 0.01, and 1.0 to 1.5 seconds
-instead of 0.05 on GitHub's Windows and Linux computers, which have 2 processor threads. Bots learn again by themselves when the
+instead of 0.05 on GitHub's Windows and Linux computers, which have 2 processor threads. So Laya is only asked when its answer can
+matter. A second formula in the same file (`quick`) says how sure the classifier is by itself: from 0.96 on the app acts at once,
+below 0.70 the LLM decides at once, and only in between does Laya read the options. On 1,972 test messages that no limit was
+chosen on, compared with always asking:
+
+| | Always | In between |
+|---|---|---|
+| Decided without the LLM | 54.1%, 95.1% of those right | 54.8%, 95.1% of those right |
+| Time per message on an M1, average and middle value | 0.30 s, 0.29 s | 0.12 s, 0.016 s |
+| Messages for which Laya reads the options | all | 38% |
+
+The most likely option for the messages that go to the LLM is right a little less often (counted over all messages 80.4% instead
+of 81.8%). The LLM is never shown it. When the LLM cannot be reached, the app asks Laya after all before it names its best guess. A `decide.json`
+without `quick` works as before. `cargo run --release --example voices` writes down what both say, to fit the formulas.
+
+Bots learn again by themselves when the
 weights change. What it gains is in the [main readme](../README.md#against-the-original-laya).
 `cargo run --release --example decisions -- <folder> <bots.json> <out.jsonl>` writes down every decision for a set of bots.
 
