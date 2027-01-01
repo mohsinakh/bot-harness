@@ -1,0 +1,43 @@
+name: Wrong decision
+description: A bot picked the wrong action for a message
+labels: ["wrong decision"]
+body:
+  - type: markdown
+    attributes:
+      value: This issue is public. Please take out names, addresses and everything else that is private.
+  - type: textarea
+    id: message
+    attributes:
+      label: The message
+      description: What you wrote to the bot, word for word if you can.
+    validations:
+      required: true
+  - type: input
+    id: picked
+    attributes:
+      label: What it picked
+      description: The line under the answer shows it.
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: What it should have picked
+    validations:
+      required: true
+  - type: textarea
+    id: actions
+    attributes:
+      label: The bot's actions
+      description: The names of the actions, from Plan at the top right.
+  - type: dropdown
+    id: decider
+    attributes:
+      label: Who decides
+      options: ["Fine-tuned Laya", "Original Laya", "Jev", "Neither (LLM)", "I don't know"]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the app

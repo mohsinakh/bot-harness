@@ -4,6 +4,8 @@ description = "Bots that decide with a small model, act with fixed scripts, and 
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
+repository.workspace = true
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

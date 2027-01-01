@@ -1,9 +1,9 @@
 # The Python version
 
-The first version of Bot Harness. It runs on this Mac from a terminal, with its page in the browser. The [desktop app](../README.md) is the same idea in Rust and shares no data with it.
+The first version of Bot Harness. It runs on a Mac from a terminal, with its page in the browser. The [desktop app](../README.md) is the same idea in Rust and shares no data with it.
 
 You describe a bot. An LLM builds it once: it plans the bot, writes its scripts and tests them. After that, Laya (a small
-model on this Mac) decides what each message needs, fixed scripts do the work, and the LLM is called only to write text.
+model on your Mac) decides what each message needs, fixed scripts do the work, and the LLM is called only to write text.
 
 ## Start
 

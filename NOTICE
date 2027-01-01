@@ -1,0 +1,21 @@
+Bot Harness
+Copyright 2026 Mohsin Abbas
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+This product includes work by others:
+
+- desktop/laya reimplements in Rust the encoder, the tokenizer and the decision head of Laya, and harness/ uses the Laya
+  Python package. Laya is made by Convai Innovations / Embedding Space and licensed under the Apache License, Version 2.0.
+  https://github.com/NandhaKishorM/laya
+  Bot Harness is not an official Laya release.
+
+- desktop/core/data/models.json.gz is a shortened copy of the model catalogue of https://models.dev, licensed under the
+  MIT License. Its text is in desktop/THIRD_PARTY_LICENSES.md.
+
+- The apps under Releases contain open-source Rust and C libraries. They and their licenses are listed in
+  desktop/THIRD_PARTY_LICENSES.md.
+
+The weights of Laya are not part of this repository or of the apps. They are downloaded separately and have their own pages:
+  https://huggingface.co/convaiinnovations/laya-multilingual
+  https://huggingface.co/mohsinakh/laya-multilingual-routing

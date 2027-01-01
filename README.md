@@ -1,12 +1,32 @@
 # Bot Harness
 
-Describe a job in plain words, such as "every morning at 8, show me the top Hacker News stories about AI". The app plans
-the bot, writes and tests its scripts, and then runs it when you ask or at the times you set.
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/mohsinakh/bot-harness)](https://github.com/mohsinakh/bot-harness/releases/latest)
 
-A small decision model picks what each message needs and fixed scripts do the work. The LLM is only asked when text has to
-be written or a choice is unclear, so a message costs few tokens.
+A desktop app for Mac, Windows and Linux that builds small bots from a description, such as "every morning at 8, show me the
+top Hacker News stories about AI". The app plans the bot, writes and tests its scripts, and then runs it when you ask or at the
+times you set.
+
+Many bots ask a large language model (LLM) about every step. Here a small decision model on your computer picks what each
+message needs, and fixed scripts do the work. The LLM is only asked when text has to be written or a choice is unclear, so a
+message costs few tokens.
 
 ![The Connections page of the app](docs/app.png)
+
+## How it works
+
+1. **Build, once.** You describe the job. An LLM of your choice writes a plan, and after your yes the scripts, which the app
+   checks and tests.
+2. **Decide.** For each message, [Laya](https://github.com/NandhaKishorM/laya), a small open model that runs inside the app,
+   picks one action from the bot's fixed list. When it is not sure, or the action would change something, the LLM has the last
+   word.
+3. **Act.** The scripts run in a sandbox. They reach only the websites and folders that you approved in the plan.
+4. **Answer.** The LLM writes the reply from the results. The line under each answer shows which action ran.
+
+Written in Rust with [Tauri](https://tauri.app). On an M1 Mac with 8 GB the app itself takes about 25 MB of memory with
+the original Laya loaded, plus about 195 MB of the weights file that the system can drop at any time.
+
+This is an early version by one developer. Expect rough edges, and please [report them](CONTRIBUTING.md).
 
 ## Download
 
@@ -17,8 +37,7 @@ be written or a choice is unclear, so a message costs few tokens.
 | **Linux** | Ubuntu 22.04, Debian 12 or newer, 64-bit Intel or AMD | [Bot-Harness-linux-x64.deb](https://github.com/mohsinakh/bot-harness/releases/latest/download/Bot-Harness-linux-x64.deb) |
 | **Linux** | other distributions | [Bot-Harness-linux-x64.AppImage](https://github.com/mohsinakh/bot-harness/releases/latest/download/Bot-Harness-linux-x64.AppImage) |
 
-This repository is private: the links work in a browser that is signed in to a GitHub account with access to it. All
-versions are under [Releases](https://github.com/mohsinakh/bot-harness/releases).
+All versions are under [Releases](https://github.com/mohsinakh/bot-harness/releases).
 
 ## Install
 
@@ -77,40 +96,17 @@ The training code and the made-up training messages are in a public repository:
 
 ### Against the original Laya
 
-Measured in the app on 25 December 2026, with bots that were not in the training:
+Measured in the app on 25 December 2026, with six bots that were not in the training and 1,347 messages by real people:
 
 | | Original Laya, one set of examples per bot | Original Laya, two sets | **Fine-tuned Laya, two sets** |
 |---|---|---|---|
-| **Six bots, 1,347 messages by real people** | | | |
 | Right action | 71.4% | 75.6% | **80.0%** |
 | Decided without the LLM | 43.1% | 51.7% | **54.0%** |
 | Of those, wrong | 52 of 580 | 69 of 697 | **46 of 727** |
-| **Eight bots, 448 messages written by an LLM** | | | |
-| Right action | 65.4% | 71.7% | **83.7%** |
-| Decided without the LLM | 58.0% | 50.0% | 50.7% |
-| Of those, wrong | 56 of 260 | 26 of 224 | **6 of 227** |
-| **Gmail, GitHub and expenses, 177 messages** | | | |
-| Right action | 89.3% | 91.5% | 91.5% |
-| Decided without the LLM | 72.9% | 72.9% | 63.3% |
-| Of those, wrong | 4 of 129 | 3 of 129 | **0 of 112** |
-| **Time per message** | | | |
-| Mac with M1 | 0.01 s | 0.01 s | 0.3 s |
-| Linux, small server with 2 threads | 0.05 s | 0.05 s | 1.5 s |
-| Windows, small server with 2 threads | 0.04 s | 0.04 s | 1.0 s |
+| Time per message, Mac with M1 | 0.01 s | 0.01 s | 0.3 s |
 
-- **Two sets of examples** are new in 0.2.0: when a bot is built, the LLM is asked a second time for the messages that the first
-  set misses. This helps the original Laya too and costs one more LLM request per bot. Build an older bot again to give it the
-  second set.
-- **Not all of the last column comes from the new weights.** With two sets and only the weights changed it is 78.0%, 82.1% and
-  91.5%. The rest is Laya's own answer as a second opinion, and a formula for how sure a decision is.
-- **Expect a smaller gain with your own messages.** The messages by real people come from the same public sets as the training
-  messages. Other kinds of requests were tested, but the way of writing is alike.
-- **In the last group the difference may be chance.** There are too few messages to tell.
-- **It is slower,** because it also reads what every action of the bot is for. The two servers are the ones that GitHub builds
-  this app on. They were timed with weights of the same size. A computer with more cores should be faster.
-- **It is still wrong at times when it is sure.** An action that changes something therefore always needs the LLM's agreement:
-  a file, a website, or since version 0.2.1 also a list or note that the bot keeps for you. The LLM can be wrong as well: asked
-  about "im out of eggs", it first agreed to take eggs off a shopping list, until its question was made clearer.
+Part of the gain comes from the app and not from the new weights, and with your own messages it is likely to be smaller. All
+results, with these limits and the times on Windows and Linux, are in [docs/fine-tuned-laya.md](docs/fine-tuned-laya.md).
 
 **Credits.** The base model is [laya-multilingual](https://huggingface.co/convaiinnovations/laya-multilingual) by Convai
 Innovations (Apache-2.0). The messages by real people come from
@@ -151,7 +147,20 @@ your language model when text has to be written or judged.
   chats, confirm a plan, and see when a bot has finished. The bots, keys and scripts stay on the laptop, so it has to be on.
 - **Gmail and Google sign-in** in the desktop app.
 
+## In development
+
+The branch [`desktop-app`](https://github.com/mohsinakh/bot-harness/tree/desktop-app) is ahead of the newest release. It has web
+search and page reading without a key, answers with links to their sources, chat with your bots from the phone through Telegram,
+changing a bot by chat, and fewer LLM requests per message. To try it, [build the app yourself](desktop/README.md#run-and-build).
+
 ## For developers
 
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to report a problem or send a change
 - [desktop/README.md](desktop/README.md): how the app is built, and how a release is made
 - [docs/python-version.md](docs/python-version.md): the first version, in Python
+
+## License
+
+[Apache License 2.0](LICENSE), see also [NOTICE](NOTICE). The libraries inside the apps keep their own licenses, listed in
+[desktop/THIRD_PARTY_LICENSES.md](desktop/THIRD_PARTY_LICENSES.md). Laya and its fine-tuned weights are separate downloads, also
+under Apache-2.0.

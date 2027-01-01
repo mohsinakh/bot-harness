@@ -21,7 +21,7 @@ A push to the branch `desktop-app` tests the app on Linux at GitHub, builds its 
 
 ## Make a release
 
-1. Set the version in `Cargo.toml` and commit.
+1. Set the version in `Cargo.toml`, run `python3 tools/third_party.py` if `Cargo.lock` changed, and commit.
 2. `git tag v0.2.0 && git push origin v0.2.0`. GitHub tests and builds the Windows and Linux files and puts them into a
    draft release with the text of `RELEASE.md`. This takes about 40 minutes.
 3. On a Mac with Apple silicon: `tools/release_mac.sh v0.2.0`. It builds the Mac app from the same version and adds it to
@@ -49,7 +49,7 @@ A push to the branch `desktop-app` tests the app on Linux at GitHub, builds its 
 | `app/` | the window (Tauri 2) |
 | `ui/` | the interface, plain HTML, CSS and JavaScript without a build step |
 | `connectors/` | ready actions: Hacker News, News, Weather, Wikipedia, Exchange rates, GitHub |
-| `tools/` | starts Laya; builds the Mac release; makes `core/data/models.json.gz` and the recorded answers of the Python harness in `core/tests/golden` |
+| `tools/` | starts Laya; builds the Mac release; makes `core/data/models.json.gz`, `THIRD_PARTY_LICENSES.md` and the recorded answers of the Python harness in `core/tests/golden` |
 
 **Models.** Any provider in the catalogue of [models.dev](https://models.dev), Ollama, LM Studio, or your own server. The
 size of the context window comes from, in this order: what you set, what an error of the server taught, what the server
@@ -84,7 +84,7 @@ Repeat it: `cargo run --release --example measure -- final <folder>`, `cargo run
 has a say: it reads the options, each with the two examples closest to the message, and a small formula weighs that against the
 classifier (`core/src/certainty.rs`). That takes 0.3 seconds per message on an M1 instead of 0.01, and 1.0 to 1.5 seconds
 instead of 0.05 on GitHub's Windows and Linux computers, which have 2 processor threads. Bots learn again by themselves when the
-weights change. What it gains is in the [main readme](../README.md#against-the-original-laya).
+weights change. What it gains is in the [comparison](../docs/fine-tuned-laya.md).
 `cargo run --release --example decisions -- <folder> <bots.json> <out.jsonl>` writes down every decision for a set of bots.
 
 **Scripts** are JavaScript in QuickJS, inside the app. They have no file system, network or programs of their own, only

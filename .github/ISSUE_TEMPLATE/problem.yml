@@ -1,0 +1,22 @@
+name: Problem or idea
+description: Something does not work, or something is missing
+body:
+  - type: markdown
+    attributes:
+      value: This issue is public. Please take out keys, names and everything else that is private.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, or what is missing?
+      description: For a problem, also what you did before it and what you expected.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your system and the version of the app
+      placeholder: macOS 26, Apple silicon, 0.2.1
+  - type: input
+    id: model
+    attributes:
+      label: Language model, if it matters
