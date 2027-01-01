@@ -405,3 +405,61 @@ fn an_action_that_does_not_exist_is_picked_again_from_the_list() {
     assert_eq!(m["data"]["action"], "forecast", "{m:#}");
     assert_eq!(asked.lock().unwrap().iter().filter(|(s, _)| s.starts_with("Pick the one option")).count(), 1);
 }
+
+/// What the bot's own notes, a key or a folder did not hold is not searched on the web: nobody there knows, and the search engine would learn of it.
+#[test]
+fn what_is_missing_in_private_data_is_not_searched_on_the_web() {
+    for (code, looks) in [
+        ("function run(ctx) { ctx.state.set('n', 1); return {items: [{id: '1', title: 'Lunch 250'}]}; }", false),
+        ("function run(ctx) { const k = ctx.secret('MAIL_KEY'); const r = ctx.http.get('https://mail.example.com/1'); return {items: [{id: '1', title: 'Lunch 250'}]}; }", false),
+        ("function run(ctx) { ctx.http.get('https://open.example.com/1'); return {items: [{id: '1', title: 'Lunch 250'}]}; }", true),
+    ] {
+        let net = Fake::new();
+        net.at(EXA, exa(&[("Budgets", "https://budget.example.com/1", "How to budget.")]));
+        net.at("https://budget.example.com/1", page("Budgets", "<p>How to budget.</p>"));
+        net.at("https://mail.example.com", text(200, "text/plain", "ok"));
+        net.at("https://open.example.com", text(200, "text/plain", "ok"));
+        llm(&net, move |system, _, _| {
+            if system.starts_with("Pick the one option") { return json!({"option": "totals"}).to_string() }
+            if system.contains("Your actions") { return "RUN: totals".into() }
+            if system.contains("just ran for the user") {
+                assert_eq!(system.contains("pages on the web"), looks);
+                return "LOOK: total spending this week".into();
+            }
+            json!({"next": [], "answer": "Found it."}).to_string()
+        });
+        let (app, id) = bot(&net, json!({"summary": "Keeps expenses.", "hosts": ["mail.example.com", "open.example.com"], "needs": [{"kind": "secret", "key": "MAIL_KEY", "label": "Key", "why": "to read", "hosts": ["mail.example.com"]}],
+            "actions": [{"name": "totals", "description": "The user wants totals", "steps": [{"kind": "script", "file": "totals.js", "purpose": "totals"}]}]}));
+        let h = app.harness();
+        h.home.set_key("MAIL_KEY", Some("test-only")).unwrap();
+        std::fs::write(h.home.scripts_dir(&id).unwrap().join("totals.js"), code).unwrap();
+        let m = say(&app, &id, "total for this week per shop?");
+        assert_eq!(net.count(EXA) > 0, looks, "{code}\n{m:#}");
+        assert_eq!(m["data"]["action"], "totals", "{m:#}");
+    }
+}
+
+/// "find rent agreement" to a bot for mail means the mail. Where the router saw a chance of an action, the LLM chooses before the web is searched.
+#[test]
+fn an_action_that_may_fit_is_considered_before_the_web() {
+    let net = Fake::new();
+    net.at(EXA, exa(&[("Rent", "https://rent.example.com/1", "A form.")]));
+    let asked = llm(&net, |system, _, _| {
+        if system.contains("Your actions") { return "LOOK: rent agreement".into() }
+        if system.starts_with("Pick the one option") { return json!({"option": "search_mail"}).to_string() }
+        "One mail.".into()
+    });
+    let (app, id) = bot(&net, json!({"summary": "Searches mail.", "hosts": [], "actions": [{"name": "search_mail", "description": "The user wants a mail found", "steps": [{"kind": "script", "file": "m.js", "purpose": "search"}]}]}));
+    let h = app.harness();
+    std::fs::write(h.home.scripts_dir(&id).unwrap().join("m.js"), "function run(ctx) { return {items: [{id: '1', title: 'Rent agreement'}]}; }").unwrap();
+    let mut b = h.home.load_bot(&id).unwrap();
+    let spec: harness::models::RouterSpec = harness::models::RouterSpec { instructions: "Which option?".into(),
+        options: json!({"search_mail": "The user wants a mail found", "llm_answer": "Anything else"}).as_object().unwrap().clone(),
+        examples: [("find the mail from anna", "search_mail"), ("search my mail for the invoice", "search_mail"), ("look for a message about the trip", "search_mail"), ("where is the contract from bob", "search_mail"),
+            ("find good rent prices", "llm_answer"), ("hello there", "llm_answer"), ("thanks a lot", "llm_answer"), ("find a rent calculator", "llm_answer")].map(|(t, l)| harness::models::RouteExample { text: t.into(), label: l.into() }).to_vec(), report: Default::default() };
+    b.router = Some(h.train_router(&id, spec).unwrap());
+    h.home.save_bot(&mut b).unwrap();
+    let m = say(&app, &id, "find rent agreement");
+    assert_eq!((net.count(EXA), m["data"]["action"].as_str()), (0, Some("search_mail")), "{m:#}");
+    assert!(asked.lock().unwrap().iter().any(|(s, _)| s.starts_with("Pick the one option")));
+}

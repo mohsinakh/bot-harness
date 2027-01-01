@@ -36,6 +36,8 @@ const CHANGE_BOT: &str = "change_bot";
 
 /// Stands for the action when the bot looked something up by itself.
 const LOOK_UP: &str = "look_up";
+/// From this probability on, an action is worth a question to the LLM before the web is searched instead.
+const MAY_FIT: f64 = 0.1;
 
 /// Small models mix the lines up: "RUN: LOOK", "RUN: LOOK: words", or "LOOK" with nothing after it, which can only mean the message itself.
 fn one_command(reply: &str, text: &str) -> String {
@@ -47,6 +49,7 @@ fn one_command(reply: &str, text: &str) -> String {
 }
 const LOOK_RULE: &str = "When the message asks for something to be found out that no action covers and that is not in this chat (facts, news, prices, people, products, places, how something works, \
     what a page says), do not answer from memory: what you know may be old or wrong. Then your whole reply is one line like this and nothing else, about the last message only (up to 3 lines when it asks about different things):\nLOOK: <words for a web search, or one address the user gave>\n\
+    No website knows the user's own mail, files, notes, spending or accounts: never do this for those, an action covers them or nothing does.\n\
     When it is about something shown earlier in this chat, name that thing in full, as it was called there.\n\
     The program then searches, opens the pages and asks you again. For small talk, for a question about this bot or this chat, and for writing, translating or explaining a text that is here, do not do that.\n\n";
 
@@ -314,6 +317,31 @@ impl Harness {
         sources.iter().any(|s| check::sets_state(s)) && !(fetches && action.args.iter().all(|a| !a.required))
     }
 
+    /// Does all it shows come from public pages? No website knows the rest of the user's own mail, files, notes or accounts, so
+    /// what such an action did not find is never searched on the web: that finds nothing and tells a search engine about it.
+    fn from_the_web(&self, bot: &Bot, action: &Action) -> bool {
+        let Ok(folder) = self.home.scripts_dir(&bot.id) else { return false };
+        let mut public = false;
+        for step in &action.steps {
+            match step {
+                Step::Use(u) => match self.connector_action(&u.action) {
+                    Some((c, _)) if !c.manifest.fields.iter().any(|f| f.secret && f.required) => public = true,
+                    _ => return false,
+                },
+                Step::Script(s) => {
+                    let source = std::fs::read_to_string(folder.join(&s.file)).unwrap_or_default();
+                    if check::reads_private(&source) {
+                        return false;
+                    }
+                    public |= check::reads_outside(&source);
+                }
+                Step::Research(_) => public = true,
+                Step::Llm(_) => {}
+            }
+        }
+        public
+    }
+
     // ---------- which option ----------
     /// The label and who chose it: "llm", or "fallback" when the LLM could not. The LLM sees the user's own words and no
     /// text of the bot: an answer can quote web pages, and those must not be able to start an action.
@@ -392,7 +420,7 @@ impl Harness {
                 info.change = Some(query.into());
                 (Kind::Text, String::new())
             }
-            Ok(text) => match look_lines(&codes.show(&text)).filter(|_| ask && self.may_look(bot)) {
+            Ok(text) => match look_lines(&codes.show(&text)).filter(|_| ask && self.may_look(bot) && self.from_the_web(bot, action)) {
                 Some(first) => self.look_up(bot, query, first, Some((format!("results of {}", action.name), result.data)), String::new(), info),
                 None => (Kind::Run, results::link_titles(&codes.show(&text), &info.shown)),
             },
@@ -556,6 +584,15 @@ impl Harness {
             return self.act(bot, a, text, Map::new(), info);
         }
         if let Some(first) = look_lines(&reply).filter(|_| may_look) {
+            // "find rent agreement" can mean the user's mail. When the router saw a chance of that (the simple one compares letters, so its numbers say little), the LLM has to choose before anything goes to a search engine.
+            let chance = decision.source == "letters" || decision.probabilities.iter().any(|(label, p)| p.as_f64().is_some_and(|p| p >= MAY_FIT) && bot.action(label).is_some());
+            if chance && info.decided_by.as_deref() != Some("llm") {
+                let (label, by) = self.llm_route(bot, text, message, decision);
+                if let Some(a) = bot.action(&label) {
+                    (info.decided_by, info.corrected) = (Some(by), true);
+                    return self.act(bot, a, text, Map::new(), info);
+                }
+            }
             self.home.log("route.final", json!({"label": LOOK_UP, "by": "llm", "first": first}));
             let about = format!("{text} {}", first.join(" "));
             let context = self.earlier(bot, message, &about);
@@ -687,7 +724,7 @@ impl Harness {
     #[allow(clippy::too_many_arguments)]
     fn answer_prompt(&self, bot: &Bot, action: &Action, args: &Data, result: &RunResult, query: &str, ask: bool, codes: &Codes, t: &Target) -> Vec<Msg> {
         let change = if ask { "When the message says that the bot itself should work differently from now on (always another format, topic or number, or running by itself at another time), your whole reply is the one word CHANGE. " } else { "" };
-        let look = ask && self.may_look(bot);
+        let look = ask && self.may_look(bot) && self.from_the_web(bot, action);
         let bare = if look && results::only_titles(&result.data) {
             "These results are only titles with links: nobody has read the pages yet. When the message asks for more than the list of them (a report, a summary, what happened, what changed, why, \
             how, which one, details), do not give the list and do not say that something is missing. Then your whole reply is one line and nothing else: LOOK: <what to find out, as words for a web search>. "

@@ -103,6 +103,11 @@ pub fn reads_outside(source: &str) -> bool {
     crate::rx!(r"\bctx\s*\.\s*(?:http|rss|files|mcp)\b").is_match(source)
 }
 
+/// The user's own things: what a key opens, files, notes the bot keeps, and tools on this computer.
+pub fn reads_private(source: &str) -> bool {
+    crate::rx!(r"\bctx\s*\.\s*(?:secret|files|mcp)\b").is_match(source) || sets_state(source) && !crate::rx!(r"\bctx\s*\.\s*(?:http|rss)\b").is_match(source)
+}
+
 /// The script with every error let through that a `catch` would swallow, such as a wrong field name. Network errors stay
 /// caught. None when it hides nothing.
 pub fn without_hiding(source: &str) -> Option<String> {
