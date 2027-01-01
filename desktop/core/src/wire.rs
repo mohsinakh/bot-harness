@@ -322,6 +322,10 @@ impl Target {
             return LlmError::new(Why::TooLong, format!("This is too much text for one request to the model. {name} allows this account about {} tokens a minute, prompt and reply together.",
                 limit.unwrap_or(self.sizes.request))).saying(limit);
         }
+        // Ollama's words, and a status 500, for what others call "the model called a tool": its reply is at fault, not the server.
+        if low.contains("parsing tool call") {
+            return LlmError::new(Why::BadRequest, format!("The model called a tool instead of answering.{quote}"));
+        }
         match r.status {
             401 => return LlmError::new(Why::Auth, format!("{name} did not accept the key. Replace it under Connections.")),
             402 => return LlmError::new(Why::Credits, format!("Your {name} credits are used up, or this model needs a paid plan.{quote}")),

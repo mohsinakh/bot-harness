@@ -36,6 +36,8 @@ const TIME: Duration = Duration::from_secs(300);
 /// Pages that are opened after a search without asking.
 const OPENED: usize = 3;
 const PAGE_TIME: Duration = Duration::from_secs(12);
+/// For a page that the program picked from a search by itself. The others are there by then, and one slow website must not hold up the answer.
+const QUICK_PAGE: Duration = Duration::from_secs(5);
 const TOOL_TIME: Duration = Duration::from_secs(40);
 const REPLY: usize = 1800;
 /// Where every token counts against a limit per minute. An answer has at most a few hundred.
@@ -472,7 +474,7 @@ impl Work<'_> {
             let what = |m: &Move| if m.tool == "search" { format!("Searching the web: {}", first(&m.input, 60)) } else { format!("Reading {}", host_of(&m.input).trim_start_matches("www.")) };
             self.h.show(self.task.bot, &format!("{}{}", what(m), if web.len() > 1 { format!(" and {} more", web.len() - 1) } else { String::new() }));
         }
-        let mut got: Vec<Got> = self.at_once(&web, |h, m| if m.tool == "search" { search(h, &m.input) } else { read(h, &m.input) });
+        let mut got: Vec<Got> = self.at_once(&web, |h, m| if m.tool == "search" { search(h, &m.input) } else { read(h, &m.input, PAGE_TIME) });
         // What a search found is only a hint, so its best pages are opened right away.
         let have: HashSet<String> = self.sources.iter().filter(|s| s.read).map(|s| s.url.clone()).chain(web.iter().filter(|m| m.tool == "read").map(|m| m.input.clone())).collect();
         let lists: Vec<Vec<Source>> = got.iter().filter(|g| g.row["what"] == "search").map(|g| g.sources.iter().filter(|s| !have.contains(&s.url)).cloned().collect()).collect();
@@ -487,7 +489,7 @@ impl Work<'_> {
         if !open.is_empty() {
             self.h.show(self.task.bot, &format!("Reading {}", open.iter().map(|m| host_of(&m.input).trim_start_matches("www.").to_string()).collect::<Vec<_>>().join(", ")));
             // A page that a search has just quoted is still a source when it cannot be opened, so that is no note for the LLM.
-            got.extend(self.at_once(&open, |h, m| Got { note: None, ..read(h, &m.input) }));
+            got.extend(self.at_once(&open, |h, m| Got { note: None, ..read(h, &m.input, QUICK_PAGE) }));
         }
         for m in &other {
             self.h.show(self.task.bot, &format!("Asking {}", m.tool));
@@ -663,8 +665,8 @@ fn search(h: &Harness, query: &str) -> Got {
     }
 }
 
-fn read(h: &Harness, url: &str) -> Got {
-    match h.read_page(url, PAGE_TIME) {
+fn read(h: &Harness, url: &str, limit: Duration) -> Got {
+    match h.read_page(url, limit) {
         Ok(p) => Got {
             row: json!({"what": "read", "text": p.title, "url": p.url, "ok": true, "by": p.by}),
             sources: vec![Source { title: if p.title.is_empty() { host_of(&p.url) } else { p.title }, url: p.url, published: first(&p.published, 10).into(), text: p.text, links: p.links, read: true, ..Source::default() }],

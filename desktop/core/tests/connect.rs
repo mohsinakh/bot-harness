@@ -173,6 +173,14 @@ fn a_model_that_calls_a_tool_is_reminded_once() {
     let before = net.count("https://api.groq.com");
     assert!(h.chat(&[user("hopeless")], opts("test")).is_err());
     assert_eq!(net.count("https://api.groq.com") - before, 2);
+
+    // Ollama says the same with a status 500, as if it were its own problem.
+    net.on(|r| r.url.contains("api.groq.com").then(|| {
+        if r.json()["messages"].to_string().contains("You have no tools here") { reply(200, &said("RUN: news")) } else {
+            reply(500, &json!({"error": "error parsing tool call: raw 'RUN: news', err=invalid character 'R' looking for beginning of value"}))
+        }
+    }));
+    assert_eq!(h.chat(&[user("the news")], opts("test")).unwrap(), "RUN: news");
 }
 
 #[test]
