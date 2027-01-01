@@ -538,15 +538,20 @@ fn links_stay_whole_and_the_llm_is_asked_once() {
 #[test]
 fn a_list_bot_is_ready_in_spite_of_two_slips() {
     let net = Fake::new();
-    let plan = json!({"summary": "Keeps a list.", "needs": [], "hosts": [], "schedules": [], "assumptions": [], "test_args": {"add_item": {"item": "milk"}}, "actions": [
+    let plan = json!({"summary": "Keeps a list.", "needs": [], "hosts": [], "schedules": [], "assumptions": [], "test_args": {"add_item": {"item": "milk"}, "remove_item": {"item": "milk"}}, "actions": [
         {"name": "add_item", "description": "The user wants something on the list", "args": [{"name": "item", "type": "string", "description": "The thing", "required": true}],
-         "steps": [{"kind": "script", "file": "add_item.js", "effect": "write", "purpose": "Adds args.item to ctx.state key list. Items: id, title."}]}]});
+         "steps": [{"kind": "script", "file": "add_item.js", "effect": "write", "purpose": "Adds args.item to ctx.state key list. Items: id, title."}]},
+        {"name": "remove_item", "description": "The user wants something off the list", "args": [{"name": "item", "type": "string", "description": "The thing", "required": true}],
+         "steps": [{"kind": "script", "file": "remove_item.js", "effect": "write", "purpose": "Takes args.item off ctx.state key list. Items: id, title."}]}]});
     llm(&net, move |system, text| {
         if system.contains("A small fast model") {
             return "{\"instructions\": \"Which?\", \"examples\": {\"add_item\": [\"add \"milk\" now\", ".into();
         }
         if system.contains("You write one small JavaScript") {
             assert!(!text.contains("effect=\"write\""), "{text}");
+            if text.contains("The file to write: remove_item.js") { // it fails when the test of the other action left nothing
+                return "```js\nfunction run(ctx, args, data) {\n  const list = ctx.state.get('list', []);\n  if (!list.includes(args.item)) throw new Error('not on the list');\n  ctx.state.set('list', list.filter((t) => t !== args.item));\n  return {items: [{id: '1', title: args.item}]};\n}\n```".into();
+            }
             return "```js\nfunction run(ctx, args, data) {\n  const list = [...ctx.state.get('list', []), args.item];\n  ctx.state.set('list', list);\n  return {items: list.map((t, i) => ({id: String(i), title: t}))};\n}\n```".into();
         }
         builder_llm(system, text, &plan).unwrap_or_else(|| json!({"option": "add_item"}).to_string())
@@ -558,4 +563,5 @@ fn a_list_bot_is_ready_in_spite_of_two_slips() {
     app.call("confirm", json!({"id": id})).unwrap();
     let r = wait(&app, &id);
     assert_eq!(r["status"], "ready", "{}", texts(&r));
+    assert!(app.harness().home.state(&id).is_empty(), "the test left something behind");
 }

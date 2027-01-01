@@ -699,6 +699,7 @@ impl Harness {
     fn verify_phase(&self, bot: &mut Bot, s: &mut Setup) -> Next {
         let Some(plan) = bot.plan.clone() else { return Ok(Some(Phase::Scope)) };
         let mut done = BTreeMap::new();
+        self.trial.lock().unwrap().remove(&bot.id);
         self.test_all(bot, s, &mut done)?;
         let mut doubts = self.judge(bot, s, &done)?;
         let fixable: Vec<Doubt> = doubts.iter().filter(|d| plan.script(&d.file).is_some() && s.fixes.get(&format!("run {}", d.file)).copied().unwrap_or(0) < MAX_FIXES).take(2).cloned().collect();
@@ -731,6 +732,7 @@ impl Harness {
             text += "\n\nPlease check this yourself. I am not sure it is what you want:";
             doubts.iter().for_each(|d| text += &format!("\n- {}", d.problem));
         }
+        self.trial.lock().unwrap().remove(&bot.id);
         self.home.log("setup.verified", json!({"actions": done.keys().collect::<Vec<_>>(), "doubts": doubts.iter().map(|d| &d.problem).collect::<Vec<_>>()}));
         self.say(bot, Kind::Text, &text, json!({}));
         Ok(Some(Phase::Train))
@@ -738,7 +740,7 @@ impl Harness {
 
     fn judge(&self, bot: &Bot, s: &Setup, done: &BTreeMap<String, RunResult>) -> Done<Vec<Doubt>> {
         let Some(plan) = &bot.plan else { return Ok(vec![]) };
-        let shown: Vec<Value> = done.iter().map(|(name, r)| json!({"action": name, "steps": r.data.get("steps")})).collect();
+        let shown: Vec<Value> = plan.actions.iter().filter_map(|a| Some(json!({"action": a.name, "steps": done.get(&a.name)?.data.get("steps")}))).collect();
         let request = self.request(bot, s);
         let v: Verdict = self.json_with(opts("setup.verify").max(1000), |t| Prompts { h: self }.verify(t, &request, plan, &json!(shown)))?;
         Ok(if v.ok { vec![] } else { v.problems })

@@ -768,7 +768,7 @@ impl Harness {
             let mut steps: Vec<Value> = vec![];
             self.home.log("run.start", json!({"action": name, "trigger": trigger.word(), "dry_run": dry_run, "args": args}));
             let (ok, mut data, error) = match self.steps(bot, name, args, trigger, query, &mut steps) {
-                Ok((data, patch)) => match if dry_run { Ok(()) } else { self.home.commit_state(&bot.id, &patch) } {
+                Ok((data, patch)) => match if dry_run { self.trial.lock().unwrap().entry(bot.id.clone()).or_default().push((name.into(), patch)); Ok(()) } else { self.home.commit_state(&bot.id, &patch) } {
                     Ok(()) => (true, data, None),
                     Err(e) => (false, Map::new(), Some(format!("What the bot has to remember could not be saved: {e}"))),
                 },
@@ -800,7 +800,15 @@ impl Harness {
         if !missing.is_empty() {
             return Err(failed(None, format!("Missing: {}.", missing.iter().map(|m| m.name.as_str()).collect::<Vec<_>>().join(", "))));
         }
-        let (saved, mut patch) = (self.home.state(&bot.id), Map::new());
+        let (mut saved, mut patch) = (self.home.state(&bot.id), Map::new());
+        if trigger == Trigger::Verify {
+            // "Take milk off the list" can only be tested when "put milk on the list" left something. What the action itself
+            // remembered in an earlier try does not count, or one that shows only new things would find none.
+            let mut trial = self.trial.lock().unwrap();
+            let rows = trial.entry(bot.id.clone()).or_default();
+            rows.retain(|(a, _)| a != name);
+            rows.iter().flat_map(|(_, p)| p).for_each(|(k, v)| if v.is_null() { saved.shift_remove(k); } else { saved.insert(k.clone(), v.clone()); });
+        }
         let settings: Data = plan.settings().into_iter().filter(|(_, v)| !v.is_null()).collect();
         let mut context = format!("Today is {today}.");
         if !settings.is_empty() {

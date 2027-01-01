@@ -44,6 +44,8 @@ pub struct Inner {
     pub doing: Mutex<HashMap<String, Doing>>,
     /// Why Jev or Laya did not answer the last time. Empty: it did, or was not asked yet.
     pub decider_trouble: Mutex<String>,
+    /// What the actions of a bot remembered in its set-up test, by bot: (action, what it set). Nothing of it is ever saved.
+    pub trial: Mutex<HashMap<String, Vec<(String, crate::results::Data)>>>,
     /// Pages and searches of the last minutes, so the same question does not go out twice.
     pub pages: Mutex<Vec<(Instant, String, Page)>>,
     pub searches: Mutex<Vec<(Instant, String, Vec<Hit>, &'static str)>>,
@@ -64,7 +66,7 @@ impl Harness {
         open: impl Fn(&str) -> Result<(), String> + Send + Sync + 'static) -> Harness {
         Harness(Arc::new(Inner { home, net, clock: Box::new(clock), sleep: Box::new(sleep), open: Box::new(open), routers: Mutex::default(), laya: Mutex::default(), catalogue: RwLock::default(),
             lists: Mutex::default(), renewing: Mutex::default(), doing: Mutex::default(), decider_trouble: Mutex::default(), stopping: Mutex::default(),
-            pages: Mutex::default(), searches: Mutex::default(), resting: Mutex::default(), search_session: crate::home::random_hex(12) }))
+            trial: Mutex::default(), pages: Mutex::default(), searches: Mutex::default(), resting: Mutex::default(), search_session: crate::home::random_hex(12) }))
     }
     /// For parts that wait on their own thread.
     pub fn sleeper(&self) -> Box<dyn Fn(Duration) + Send + Sync> {

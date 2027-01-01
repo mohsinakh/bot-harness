@@ -242,7 +242,7 @@ reply is in the user's language."#, self.block("REQUEST", request, 6000), self.d
         let rules = format!(r#"You check the first test run of a bot. Decide whether the results are what the user asked for.
 
 - This was a test: steps that change something were only simulated. That is correct, not a problem.
-- An action that found nothing (no new entries) is fine.
+- An action that found nothing (no new entries) is fine. The actions ran in this order, and each saw what those before it remembered: a list is empty again when the last one took its only entry off.
 - When the bot runs by itself, and that its results reach the user, is the job of the program and not of a script. It is never a problem.
 - Texts and lists were shortened for you: "sample" shows only the first items, items_out is how many there really were, and at most 3 items went through the LLM step. That is not a problem, so never call the results too few because of it.
 - Report a problem only if the user would call the result wrong: the wrong entries, missing fields, empty texts, a filter that does the opposite. Style is not a problem.
