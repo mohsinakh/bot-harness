@@ -61,6 +61,7 @@ ctx.dry_run                    true in a test run. Everything that writes alread
 ctx.state.get("key", default)  value remembered from earlier runs
 ctx.state.set("key", value)    remember plain data. It is saved only if the whole run succeeds. For lists of seen ids keep the end: ids.slice(-1000)
   All scripts of the bot share this memory, so start each key with the script's name: "fetch_news_seen".
+  Only what the user keeps (a list, expenses) has one key for all scripts: the one that the purpose names.
 
 ctx.http.get(url, {{params, headers, auth}}) -> r
 ctx.http.getMany(urls, {{headers}}) -> list of r, in the order of urls (at most 500). Fetches them at the same time.
@@ -86,12 +87,13 @@ ctx.plain(html) -> readable text without tags
 Lines marked WRITE are allowed only in a step with effect="write", and such a step must use at least one of them.
 
 # What there is
-Plain modern JavaScript: Date, Math, JSON, Map, Set, RegExp, Intl. No import, require, fetch, process, setTimeout, URL, DOM, classes, eval.
+Plain modern JavaScript: Date, Math, JSON, Map, Set, RegExp. No Intl, import, require, fetch, process, setTimeout, URL, DOM, classes, eval.
 
 # Common mistakes
 - Match words with /\bAI\b/i.test(text), never with includes: "ai" is also in "said".
 - Compare dates as numbers: new Date(item.date) > Date.now() - 7 * 86400000.
 - new Date("2026-05-01") is midnight in UTC. For the weekday or day of such a text use getUTCDay() and getUTCDate(), never getDay().
+- There are no names of days and months here, and toLocaleDateString ignores its options. Take them from a list: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getUTCDay()].
 - Write the names of settings, keys and folders as they are: ctx.settings.city, not ctx.settings[name].
 - Remember a position (seen ids, the last date) only when the job is about what is new since the last run. For "show my issues" read without it, or the second answer is empty.
 - Do not invent data. If something is missing, return fewer items.

@@ -271,6 +271,8 @@ fn bad_scripts_are_explained() {
         ("function run(ctx, args, data) { return {a: ctx.mcp.call('x.y', {})}; }", Effect::Read, "tool \"x.y\" is not in the approved plan"),
         ("function run(ctx, args, data) { const {http} = ctx; return {a: http.get('https://api.x.com/')}; }", Effect::Read, "in full"),
         ("class A {}\nfunction run(ctx, args, data) { return {}; }", Effect::Read, "Only constants and functions"),
+        ("function run(ctx, args, data) { return {a: new Intl.DateTimeFormat('en').format()}; }", Effect::Read, "Intl is not known here: take the names"),
+        ("function run(ctx, args, data) { return {a: new Date().toLocaleDateString('en-US', {weekday: 'long'})}; }", Effect::Read, "toLocaleDateString ignores the language"),
         ("function run(ctx, args, data) { return {a: ctx.date}; }", Effect::Read, "ctx.date is a function"),
     ] {
         let found = check(code, "a.js", effect, &plan());

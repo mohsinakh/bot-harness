@@ -24,15 +24,19 @@ const CTX: &[(&str, &[&str])] = &[
 const FUNCTIONS: &[&str] = &["secret", "log", "date", "plain"];
 const WRITES: &[&str] = &["http.post", "http.put", "http.patch", "http.delete", "files.write", "mcp.call"];
 
+/// Said for Intl and for the functions that need it. Without it they give a wrong text and no error.
+const NO_LOCALE: &str = "take the names of days and months from a list, such as [\"Sunday\", \"Monday\", ...][date.getUTCDay()], and use toFixed for numbers";
+
 /// Everything QuickJS has that a script may use.
 const GLOBALS: &[&str] = &[
     "Object", "Array", "String", "Number", "Boolean", "Symbol", "BigInt", "Math", "Date", "JSON", "RegExp", "Map", "Set", "WeakMap", "WeakSet",
     "Promise", "Error", "TypeError", "RangeError", "SyntaxError", "ReferenceError", "EvalError", "URIError", "AggregateError", "Reflect", "Proxy",
-    "Intl", "parseInt", "parseFloat", "isNaN", "isFinite", "NaN", "Infinity", "undefined", "encodeURIComponent", "decodeURIComponent",
+    "parseInt", "parseFloat", "isNaN", "isFinite", "NaN", "Infinity", "undefined", "encodeURIComponent", "decodeURIComponent",
     "encodeURI", "decodeURI", "escape", "unescape", "console", "Uint8Array", "Int8Array", "Uint16Array", "Int16Array", "Uint32Array",
     "Int32Array", "Float32Array", "Float64Array", "ArrayBuffer", "DataView", "arguments",
 ];
 const INSTEAD: &[(&str, &str)] = &[
+    ("Intl", NO_LOCALE),
     ("fetch", "use ctx.http.get / ctx.http.post"), ("XMLHttpRequest", "use ctx.http.get"), ("axios", "use ctx.http.get / ctx.http.post"),
     ("require", "nothing can be loaded; use ctx and plain JavaScript"), ("process", "use ctx.settings and ctx.secret"), ("Buffer", "use plain text"),
     ("fs", "use ctx.files"), ("setTimeout", "leave the waiting out; ctx.http retries by itself"), ("setInterval", "a schedule of the bot repeats a script"),
@@ -391,6 +395,12 @@ impl<'a, 's> Visit<'a> for Check<'s> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         let s = call.callee.span();
         self.called.insert((s.start, s.end));
+        if let Expression::StaticMemberExpression(m) = &call.callee {
+            let name = m.property.name.as_str();
+            if matches!(name, "toLocaleDateString" | "toLocaleTimeString" | "toLocaleString") && !call.arguments.is_empty() {
+                self.add(Some(call.span), format!("{name} ignores the language and the options here: {NO_LOCALE}."));
+            }
+        }
         if let Some(c) = chain(&call.callee).filter(|c| c.len() >= 2) {
             self.ctx_call(call, &c);
         }

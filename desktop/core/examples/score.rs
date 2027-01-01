@@ -106,6 +106,7 @@ fn main() {
     s.engine.kind = if laya.is_empty() { EngineKind::Llm } else { EngineKind::Laya };
     s.engine.laya_folder = laya.clone();
     h.home.save_settings(&s).unwrap();
+    h.ask_window(s.model.as_ref().unwrap()); // like the app does when a model is chosen
     let app = App::new(h.clone());
     let mut rows: Vec<Value> = vec![];
     let ask = |id: &str, text: &str| -> Value {

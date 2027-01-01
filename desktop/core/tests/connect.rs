@@ -174,6 +174,10 @@ fn a_model_that_calls_a_tool_is_reminded_once() {
     assert!(h.chat(&[user("hopeless")], opts("test")).is_err());
     assert_eq!(net.count("https://api.groq.com") - before, 2);
 
+    // A reply that is empty although the model had room: it is told to write one, not just asked the same again.
+    net.on(|r| r.url.contains("api.groq.com").then(|| reply(200, &said(if r.json()["messages"].to_string().contains("You have no tools here") { "RUN: news" } else { "" }))));
+    assert_eq!(h.chat(&[user("the news")], opts("test")).unwrap(), "RUN: news");
+
     // Ollama says the same with a status 500, as if it were its own problem.
     net.on(|r| r.url.contains("api.groq.com").then(|| {
         if r.json()["messages"].to_string().contains("You have no tools here") { reply(200, &said("RUN: news")) } else {
