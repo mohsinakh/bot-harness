@@ -390,3 +390,18 @@ fn each_round_goes_on_from_the_request_before() {
     let last = rounds.last().unwrap();
     assert!(last[3].contains("2468") && !last[3].contains("1234 a month") && last[1].matches("1234 a month").count() > 0, "{last:#?}");
 }
+
+/// A small model can name an action that does not exist. Asked to pick from the list it can only name a real one.
+#[test]
+fn an_action_that_does_not_exist_is_picked_again_from_the_list() {
+    let net = Fake::new();
+    let asked = llm(&net, |system, _, _| {
+        if system.contains("Your actions") { return "RUN: get_weather".into() }
+        if system.starts_with("Pick the one option") { return json!({"option": "forecast"}).to_string() }
+        "Sunny.".into()
+    });
+    let (app, id) = bot(&net, plain_plan());
+    let m = say(&app, &id, "will it rain tomorrow?");
+    assert_eq!(m["data"]["action"], "forecast", "{m:#}");
+    assert_eq!(asked.lock().unwrap().iter().filter(|(s, _)| s.starts_with("Pick the one option")).count(), 1);
+}

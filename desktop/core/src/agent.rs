@@ -44,8 +44,8 @@ const TIGHT_REPLY: usize = 1000;
 const TIGHT: usize = 12_000;
 const TIGHT_ROOM: usize = 2400;
 /// What is shown at first, and what each further round may add. Reading is most of the time that a model on the user's own computer needs.
-const ROOM: usize = 4000;
-const MORE_ROOM: usize = 2500;
+const ROOM: usize = 2800;
+const MORE_ROOM: usize = 2000;
 const MAX_MCP_TOOLS: usize = 25;
 /// The start of an own action's name in the list of tools.
 const MINE: &str = "my.";

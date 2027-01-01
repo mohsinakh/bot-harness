@@ -36,6 +36,15 @@ const CHANGE_BOT: &str = "change_bot";
 
 /// Stands for the action when the bot looked something up by itself.
 const LOOK_UP: &str = "look_up";
+
+/// Small models mix the lines up: "RUN: LOOK", "RUN: LOOK: words", or "LOOK" with nothing after it, which can only mean the message itself.
+fn one_command(reply: &str, text: &str) -> String {
+    let reply = crate::rx!(r"\bRUN:\s*(LOOK|CHANGE)\b:?").replace_all(reply, "$1:");
+    if crate::rx!(r#"^(?:[\s`*"']*LOOK:?[\s`*"'.]*)+$"#).is_match(&reply) {
+        return format!("LOOK: {}", head(&crate::text::squeeze(text), 300));
+    }
+    reply.into_owned()
+}
 const LOOK_RULE: &str = "When the message asks for something to be found out that no action covers and that is not in this chat (facts, news, prices, people, products, places, how something works, \
     what a page says), do not answer from memory: what you know may be old or wrong. Then your whole reply is one line like this and nothing else, about the last message only (up to 3 lines when it asks about different things):\nLOOK: <words for a web search, or one address the user gave>\n\
     When it is about something shown earlier in this chat, name that thing in full, as it was called there.\n\
@@ -518,7 +527,7 @@ impl Harness {
         self.show(bot, "Writing the answer");
         let codes = Codes::default();
         let reply = match self.chat_with(opts("run.chat"), |t| self.chat_prompt(bot, &rules, message, &codes, t)) {
-            Ok(r) => codes.show(&r),
+            Ok(r) => one_command(&codes.show(&r), text),
             // Some models reach for a search tool of their own, and the server then throws the reply away. What they want is clear.
             Err(e) if may_look && e.message.contains("called a tool") => format!("LOOK: {}", head(&crate::text::squeeze(text), 300)),
             Err(e) => {
@@ -564,6 +573,14 @@ impl Harness {
         // Never shown to the user: a RUN line in any other reply, and a made-up copy of the mark on old results.
         if crate::rx!(r"(?m)^\W*(?:RUN|CHANGE|LOOK):|\bRUN:\s*[`*]*[a-z]|^\W*results of \w+ at \d").is_match(&reply) {
             self.home.log("chat.withheld", json!({"reply": head(&reply, 2000)}));
+            // It wanted an action and did not name one that exists. Asked to pick from the list, it can only name real ones.
+            if reply.contains("RUN:") && info.decided_by.as_deref() != Some("llm") {
+                let (label, by) = self.llm_route(bot, text, message, decision);
+                if let Some(a) = bot.action(&label) {
+                    (info.decided_by, info.corrected) = (Some(by), true);
+                    return self.act(bot, a, text, Map::new(), info);
+                }
+            }
             return (Kind::Text, format!("I did not run anything for that. These are the things I can do:\n{actions}"));
         }
         (Kind::Text, reply)
@@ -1003,4 +1020,25 @@ pub fn short_name(purpose: &str) -> String {
     let words: Vec<&str> = purpose.split_whitespace().take(5).collect();
     let name = first(&words.join(" "), 60).trim_end_matches([',', '.', ':', ';']).to_string();
     if name.is_empty() { "New bot".into() } else { crate::text::upper_first(&name) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::one_command;
+
+    #[test]
+    fn mixed_up_lines_mean_what_they_say() {
+        for (reply, want) in [
+            ("RUN: LOOK\n\nRUN: LOOK", "LOOK: goa or sikkim?"),
+            ("LOOK", "LOOK: goa or sikkim?"),
+            ("`LOOK:`", "LOOK: goa or sikkim?"),
+            ("RUN: LOOK: area of Goa", "LOOK: area of Goa"),
+            ("RUN: CHANGE: show five", "CHANGE: show five"),
+            ("LOOK: area of Goa", "LOOK: area of Goa"),
+            ("RUN: look_around", "RUN: look_around"),
+            ("Goa is smaller.", "Goa is smaller."),
+        ] {
+            assert_eq!(one_command(reply, "goa  or sikkim?"), want, "{reply}");
+        }
+    }
 }
