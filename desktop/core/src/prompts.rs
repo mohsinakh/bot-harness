@@ -79,6 +79,7 @@ Pick one verdict:
 - "unsupported": the main thing asked for is outside what a bot can do. Say why in summary, in one sentence, and put the closest thing that a bot here CAN do in closest. If only a side wish is impossible, the verdict is "clear" and an assumption says what is left out.
 
 The bot lives in a chat. Everything it finds always appears there, also what it does by itself at a set time. So "tell me every morning" needs no file and no question about where. Mention a file or folder only if the user does.
+What the user wants kept, such as a list, expenses or a diary, the bot remembers by itself. Never ask where to store it and never say that it goes into a file.
 
 summary is one or two plain sentences to the user, in the user's language. No technical words. Keep what the bot shows apart from what it saves or changes only when asked: "shows the new issues, and saves them to a file when you ask".
 name is what the bot is called in a list: two to four words for its job, in the user's language, without the word "bot".
@@ -380,6 +381,7 @@ How a bot works:
 - Steps pass data on as {"items": [{"id": "...", ...}]}.
 - Scripts read a setting as ctx.settings.key. An llm step sees all settings too: write "use the setting tone".
 - A script can remember what it has already handled (ctx.state), so a scheduled action works on new things only.
+- What the user wants kept (a list, expenses, a diary) is remembered with ctx.state too, under one key that every script of the bot uses. It needs no file, no folder and no setting. The purpose names the key and what an entry holds, such as "ctx.state key list: [{id, title}]". Adding, taking off and showing are an action each.
 - The user starts an action by writing to the bot. A schedule can start it too. Either way the results ALWAYS appear in the chat by themselves. So "tell me every morning" is only a schedule. Never plan a step that formats, shows or sends results, and plan a file or folder only if the user asks for a file.
 
 Rules:
