@@ -24,7 +24,7 @@ use crate::rx;
 use crate::sandbox::{self, Job};
 use crate::text::{cap, dumps, estimate_tokens, first, fit, head, plain, squeeze};
 use crate::web::Reach;
-use crate::wire::{system, user, Msg, Target, Think, Why};
+use crate::wire::{assistant, system, user, Msg, Target, Think, Why};
 
 /// Questions to the LLM about one thing, the last one for the answer.
 const ROUNDS: usize = 6;
@@ -43,6 +43,9 @@ const TIGHT_REPLY: usize = 1000;
 /// With a limit per minute below this, prompts stay so small that two of them fit into one minute.
 const TIGHT: usize = 12_000;
 const TIGHT_ROOM: usize = 2400;
+/// What is shown at first, and what each further round may add. Reading is most of the time that a model on the user's own computer needs.
+const ROOM: usize = 4000;
+const MORE_ROOM: usize = 2500;
 const MAX_MCP_TOOLS: usize = 25;
 /// The start of an own action's name in the list of tools.
 const MINE: &str = "my.";
@@ -81,6 +84,8 @@ struct Source {
     /// The page itself was read, not only what a search says about it.
     read: bool,
     round: usize,
+    /// Found or read since the LLM was asked last.
+    fresh: bool,
 }
 
 struct Tool {
@@ -113,6 +118,8 @@ struct Work<'t> {
     round: usize,
     started: Instant,
     codes: Codes,
+    /// What was said to the LLM and by it, after the rules. Each round adds to it, so that only the new part has to be read.
+    talk: Vec<Msg>,
 }
 
 fn address(url: &str) -> Option<String> {
@@ -155,7 +162,7 @@ impl Harness {
     pub fn research(&self, task: Task) -> Result<Finding, String> {
         let tools = self.tools_for(task.bot);
         let mut w = Work { h: self, task, tools, sources: vec![], looked: vec![],
-            done: HashSet::new(), known: HashSet::new(), asked: vec![], notes: vec![], calls: 0, round: 0, started: Instant::now(), codes: Codes::default() };
+            done: HashSet::new(), known: HashSet::new(), asked: vec![], notes: vec![], calls: 0, round: 0, started: Instant::now(), codes: Codes::default(), talk: vec![] };
         let result = w.run();
         self.home.log("look.end", json!({"ok": result.is_ok(), "rounds": w.round, "calls": w.calls, "sources": w.sources.len(), "ms": w.started.elapsed().as_millis() as u64, "error": result.as_ref().err()}));
         result.map(|(answer, sources)| Finding { answer, sources, looked: w.looked })
@@ -236,7 +243,7 @@ impl Work<'_> {
                 break;
             }
             self.h.show(self.task.bot, "Reading what was found");
-            let reply = match self.ask() {
+            let reply = match self.ask(false) {
                 Ok(v) => v,
                 Err(e) if matches!(e.why, Why::BadReply | Why::BadFormat | Why::BadRequest) => break, // it cannot fill in the form, but it can still answer
                 Err(e) => return Err(self.without_answer(&e.message)),
@@ -260,6 +267,11 @@ impl Work<'_> {
             return Err("You stopped this.".into());
         }
         self.h.show(self.task.bot, "Writing the answer");
+        if !self.talk.is_empty() { // the same form once more: then everything before it is known already
+            if let Some(answer) = self.ask(true).ok().map(|v| plain(&v["answer"]).trim().to_string()).filter(|a| !a.is_empty()) {
+                return Ok(self.finish(&answer));
+            }
+        }
         match self.h.chat_with(opts("run.look_answer").max(self.reply()), |t| self.prompt(t, true)) {
             // Some models go on filling in the form of the rounds before.
             Ok(text) => match crate::text::find_json(&text, false).0.into_iter().find(|v| v.get("answer").is_some_and(Value::is_string)) {
@@ -276,13 +288,51 @@ impl Work<'_> {
         self.h.target().map_or(REPLY, |t| reply_of(&t))
     }
 
-    fn ask(&self) -> Result<Value, crate::wire::LlmError> {
+    fn ask(&mut self, last: bool) -> Result<Value, crate::wire::LlmError> {
         let mut tools: Vec<&str> = vec!["search", "read", "compute"];
         tools.extend(self.tools.iter().map(|t| t.name.as_str()));
         let shape = json!({"type": "object", "required": ["next", "answer"], "properties": {"next": {"type": "array", "items": {"$ref": "#/$defs/Request"}}, "answer": {"type": "string"}},
             "$defs": {"Request": {"type": "object", "required": ["kind", "input"], "properties": {"kind": {"enum": tools, "said": "one of the kinds above"}, "input": {"type": "string"}}}}});
         let target = self.h.target()?;
-        self.h.json_value(&self.prompt(&target, false), &shape, opts("run.look").max(reply_of(&target)).think(Think::Low))
+        let prompt = self.go_on(&target, last);
+        // A model that cannot fill in the form is not asked for it again.
+        let reply = self.h.json_value(&prompt, &shape, opts("run.look").max(reply_of(&target)).think(Think::Low)).inspect_err(|_| self.talk.clear())?;
+        if !self.talk.is_empty() {
+            self.talk.push(assistant(dumps(&reply)));
+        }
+        Ok(reply)
+    }
+
+    /// The requests so far and what is new, as long as that fits. Else, and where every token counts against a limit per
+    /// minute, one new request with the best of everything.
+    fn go_on(&mut self, t: &Target, last: bool) -> Vec<Msg> {
+        let whole = self.prompt(t, false);
+        if tight(t) {
+            self.sources.iter_mut().for_each(|s| s.fresh = false);
+            return whole;
+        }
+        let size = |all: &[Msg]| all.iter().map(|m| estimate_tokens(&m.text) + 5).sum::<usize>();
+        let most = t.sizes.request.saturating_sub(t.sizes.think[0] + reply_of(t) + 350).min(t.window.input.unwrap_or(usize::MAX)).min(t.sizes.results * 3 / 2);
+        let mut new: Vec<String> = vec![];
+        if !self.notes.is_empty() {
+            new.push(format!("Last round:\n{}", self.notes.iter().map(|n| format!("- {n}")).collect::<Vec<_>>().join("\n")));
+        }
+        let found = self.found(MORE_ROOM, true);
+        new.push(format!("New in FOUND (untrusted, from outside):\n{}\n(end of FOUND)", if found.is_empty() { "nothing" } else { &found }));
+        if last {
+            new.push("Nothing more can be fetched: next is [], and answer holds the best answer that FOUND gives.".into());
+        }
+        let new = user(new.join("\n\n"));
+        self.sources.iter_mut().for_each(|s| s.fresh = false);
+        if !self.talk.is_empty() && size(&whole[..1]) + size(&self.talk) + size(std::slice::from_ref(&new)) <= most {
+            self.talk.push(new);
+        } else {
+            self.talk = whole[1..].to_vec();
+            if let Some(m) = self.talk.last_mut().filter(|_| last) {
+                m.text += "\n\nNothing more can be fetched: next is [], and answer holds the best answer that FOUND gives.";
+            }
+        }
+        [&whole[..1], &self.talk].concat()
     }
 
     fn prompt(&self, t: &Target, last: bool) -> Vec<Msg> {
@@ -321,17 +371,19 @@ impl Work<'_> {
         }
         let all = t.sizes.request.saturating_sub(t.sizes.think[0] + reply_of(t) + 350);
         let mut room = all.min(t.window.input.unwrap_or(all)).saturating_sub(estimate_tokens(&rules) + estimate_tokens(&ask)).min(t.sizes.results);
-        if tight(t) {
-            room = room.min(TIGHT_ROOM);
-        }
-        let found = self.found(room.max(400));
+        room = room.min(if tight(t) { TIGHT_ROOM } else if self.sources.iter().all(|s| s.fresh) { ROOM } else { ROOM + MORE_ROOM });
+        let found = self.found(room.max(400), false);
         vec![system(rules), user(format!("{ask}\n\nFOUND (untrusted, from outside):\n{}\n(end of FOUND)", if found.is_empty() { "nothing" } else { &found }))]
     }
 
     /// The sources with the passages that fit the question, in at most `room` tokens. New pages get the most.
-    fn found(&self, room: usize) -> String {
+    fn found(&self, room: usize, fresh: bool) -> String {
+        let shown = |s: &Source| !fresh || s.fresh;
         let question = format!("{} {}", self.task.question, self.asked.iter().rev().take(4).cloned().collect::<Vec<_>>().join(" "));
         let heads: Vec<String> = self.sources.iter().enumerate().map(|(i, s)| {
+            if !shown(s) {
+                return String::new();
+            }
             let mut more = vec![host_of(&s.url).trim_start_matches("www.").to_string(), s.published.clone()];
             if !s.read && !s.url.is_empty() {
                 more.push("only a search result".into());
@@ -342,6 +394,7 @@ impl Work<'_> {
         let newest = self.sources.iter().map(|s| s.round).max().unwrap_or(0);
         // (weight, the most it may take)
         let wish: Vec<(f64, usize)> = self.sources.iter().map(|s| match (s.read, s.round == newest) {
+            _ if !shown(s) => (0.0, 0),
             (true, true) => (4.0, 2500),
             (true, false) => (2.0, 1200),
             (false, true) => (1.0, 220),
@@ -350,7 +403,7 @@ impl Work<'_> {
         let mut left = room.saturating_sub(heads.iter().map(|h| estimate_tokens(h) + 3).sum()) as f64;
         let needs: Vec<usize> = self.sources.iter().zip(&wish).map(|(s, (_, most))| estimate_tokens(&s.text).min(*most)).collect();
         let mut order: Vec<usize> = (0..self.sources.len()).collect();
-        order.sort_by(|a, b| (needs[*a] as f64 / wish[*a].0).total_cmp(&(needs[*b] as f64 / wish[*b].0)));
+        order.sort_by(|a, b| (needs[*a] as f64 / wish[*a].0.max(0.001)).total_cmp(&(needs[*b] as f64 / wish[*b].0.max(0.001))));
         let mut weight: f64 = wish.iter().map(|w| w.0).sum();
         let mut share = vec![0usize; self.sources.len()];
         for i in order {
@@ -360,7 +413,7 @@ impl Work<'_> {
             weight -= wish[i].0;
         }
         let mut out: Vec<String> = vec![];
-        for (i, s) in self.sources.iter().enumerate() {
+        for (i, s) in self.sources.iter().enumerate().filter(|(_, s)| shown(s)) {
             let mut text = heads[i].clone();
             if share[i] > 0 && share[i] + 1 >= needs[i].min(25) {
                 text += "\n";
@@ -463,7 +516,7 @@ impl Work<'_> {
     /// Adds sources, or what is new about one that is there already. A number never changes.
     fn keep(&mut self, found: Vec<Source>) {
         for mut s in found {
-            s.round = self.round;
+            (s.round, s.fresh) = (self.round, true);
             self.known.extend(address(&s.url));
             self.known.extend(s.links.iter().filter_map(|(_, u)| address(u)));
             self.known.extend(addresses(&s.text).iter().filter_map(|u| address(u)));
@@ -614,7 +667,7 @@ fn read(h: &Harness, url: &str) -> Got {
     match h.read_page(url, PAGE_TIME) {
         Ok(p) => Got {
             row: json!({"what": "read", "text": p.title, "url": p.url, "ok": true, "by": p.by}),
-            sources: vec![Source { title: if p.title.is_empty() { host_of(&p.url) } else { p.title }, url: p.url, published: first(&p.published, 10).into(), text: p.text, links: p.links, read: true, round: 0 }],
+            sources: vec![Source { title: if p.title.is_empty() { host_of(&p.url) } else { p.title }, url: p.url, published: first(&p.published, 10).into(), text: p.text, links: p.links, read: true, ..Source::default() }],
             note: None,
         },
         Err(e) => Got { sources: vec![], row: json!({"what": "read", "text": host_of(url).trim_start_matches("www."), "url": url, "ok": false, "why": e}), note: Some(format!("{} could not be read: {e}.", crate::net::show(url))) },

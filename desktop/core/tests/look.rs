@@ -363,3 +363,30 @@ fn what_an_llm_step_wrote_is_not_written_again() {
     }
     assert!(asked.lock().unwrap().len() > before);
 }
+
+/// Without a limit per minute every round adds to the request before it, so the provider, or a model on the user's own computer, has to read only what is new.
+#[test]
+fn each_round_goes_on_from_the_request_before() {
+    let net = Fake::new();
+    net.at(EXA, exa(&[("Rent", "https://rent.example.com/1", "The rent is 1234 a month.")]));
+    net.at("https://rent.example.com/1", page("Rent", "<p>The rent is 1234 a month.</p>"));
+    llm(&net, |system, user, _| {
+        if system.contains("Your actions") { return "LOOK: rent".into() }
+        if user.contains("Nothing more can be fetched") { return json!({"next": [], "answer": "14808 a year [1]."}).to_string() }
+        let n = user.matches("New in FOUND").count() + 2;
+        json!({"next": [{"kind": "compute", "input": format!("1234 * {n}")}], "answer": ""}).to_string()
+    });
+    let (app, id) = bot(&net, plain_plan());
+    let mut s = app.harness().home.settings();
+    s.model = Some(harness::settings::ModelChoice { provider: "groq".into(), model: "openai/gpt-oss-120b".into(), context: Some(60_000), per_minute: Some(100_000) });
+    app.harness().home.save_settings(&s).unwrap();
+    assert_eq!(say(&app, &id, "what is the rent per year?")["text"], "14808 a year ([rent.example.com](https://rent.example.com/1)).");
+    let rounds: Vec<Vec<String>> = net.seen.lock().unwrap().iter().filter(|r| r.url.ends_with("/chat/completions")).map(|r| r.json()["messages"].as_array().unwrap().iter().map(|m| m["content"].as_str().unwrap().replace("\n\nReply with the JSON object only.", "")).collect::<Vec<_>>())
+        .filter(|m| m[0].starts_with("You look things up")).collect();
+    assert_eq!(rounds.iter().map(Vec::len).collect::<Vec<_>>(), [2, 4, 6, 8, 10, 12]);
+    for two in rounds.windows(2) {
+        assert_eq!(two[0][..], two[1][..two[0].len()]);
+    }
+    let last = rounds.last().unwrap();
+    assert!(last[3].contains("2468") && !last[3].contains("1234 a month") && last[1].matches("1234 a month").count() > 0, "{last:#?}");
+}

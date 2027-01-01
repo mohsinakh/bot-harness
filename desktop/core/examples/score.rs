@@ -130,8 +130,8 @@ fn main() {
             for k in &names {
                 // What changes something for the user keeps a note, like a real bot of this kind does.
                 let changes = ["add_", "delete_"].iter().any(|p| k.starts_with(p));
-                let code = if changes { format!("export function run(ctx, args, data) {{ ctx.state.set(\"last\", \"{k}\"); return {{items: [{{id: \"1\", title: \"Done: {k}\"}}]}}; }}") }
-                    else { format!("export function run(ctx, args, data) {{ return {{items: [1, 2, 3].map(i => ({{id: String(i), title: \"{k} result \" + i, text: \"Entry \" + i + \" of {k}.\"}}))}}; }}") };
+                let code = if changes { format!("function run(ctx, args, data) {{ ctx.state.set(\"last\", \"{k}\"); return {{items: [{{id: \"1\", title: \"Done: {k}\"}}]}}; }}") }
+                    else { format!("function run(ctx, args, data) {{ return {{items: [1, 2, 3].map(i => ({{id: String(i), title: \"{k} result \" + i, text: \"Entry \" + i + \" of {k}.\"}}))}}; }}") };
                 std::fs::write(folder.join(format!("{k}.js")), code).unwrap();
             }
             let examples = ["train", "train_casual", "train_scope"].iter().flat_map(|p| pick(p)).map(|(text, label)| RouteExample { text, label }).collect();

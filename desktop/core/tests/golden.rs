@@ -221,3 +221,37 @@ fn due() {
         scheduler::is_due(&serde_json::from_value(row).unwrap(), r["last"].as_str().map(at), r["fails"].as_u64().unwrap() as u32, at("2026-12-25T10:00:00")).into()
     }, want);
 }
+
+/// A chat is read once, and after that only what was added. A file that somebody changed by hand is read anew.
+#[test]
+fn a_chat_is_read_as_it_grows() {
+    use harness::models::{Kind, Role};
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("chat-{}", harness::home::random_hex(6)));
+    let (one, other) = (harness::home::Home::at(&dir), harness::home::Home::at(&dir));
+    let id = "bot_0000000001";
+    let add = |h: &harness::home::Home, t: &str| h.add_message(id, Role::User, Kind::Text, t, serde_json::json!({})).unwrap().seq;
+    assert_eq!((add(&one, "a"), add(&other, "b"), add(&one, "c")), (1, 2, 3));
+    let texts = |h: &harness::home::Home, after| h.messages(id, after).into_iter().map(|m| m.text).collect::<Vec<_>>();
+    assert_eq!((texts(&one, 0), texts(&other, 2)), (vec!["a".to_string(), "b".into(), "c".into()], vec!["c".to_string()]));
+    let file = one.bot_dir(id).unwrap().join("messages.jsonl");
+    let first = std::fs::read_to_string(&file).unwrap().lines().next().unwrap().to_string();
+    std::fs::write(&file, format!("{first}\nnot json\n{{\"half")).unwrap();
+    assert_eq!((texts(&one, 0), one.last_message(id).0), (vec!["a".to_string()], 2));
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert_eq!((texts(&one, 0).len(), one.last_message(id).0), (0, 0));
+}
+
+/// The LLM that writes an answer does not get what an llm step has read already, nor marks for the program.
+#[test]
+fn results_are_lean_for_the_llm() {
+    use serde_json::json;
+    let long = "a word ".repeat(200);
+    let data = json!({"items": [
+        {"id": "1", "title": "Read", "text": long, "read": true, "author": "", "llm": {"ok": true, "reason": "", "summary": "It is short."}},
+        {"id": "2", "title": "Not read", "text": long, "n": 0, "llm": {"ok": true, "reason": "fits"}}], "count": 2});
+    let lean = harness::results::lean(data.as_object().unwrap());
+    let items = lean["items"].as_array().unwrap();
+    assert!(items[0]["text"].as_str().unwrap().chars().count() <= 301 && items[1]["text"] == long.as_str());
+    assert_eq!((&items[0]["llm"], &items[1]["llm"], &items[1]["n"]), (&json!({"summary": "It is short."}), &json!({"reason": "fits"}), &json!(0)));
+    assert!(items[0].get("read").is_none() && items[0].get("author").is_none() && lean["count"] == 2);
+}

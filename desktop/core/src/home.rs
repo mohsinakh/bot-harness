@@ -4,9 +4,9 @@
 //! data/logs/YYYY-MM-DD.jsonl is the log of everything, one JSON line per event.
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
-use std::io::{self, Write};
+use std::io::{self, Read, Seek, Write};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
@@ -83,11 +83,21 @@ pub fn with_scope<T>(change: Scope, work: impl FnOnce() -> T) -> T {
 pub struct Home {
     dir: Arc<PathBuf>,
     lock: Arc<Mutex<()>>,
+    chats: Arc<Mutex<HashMap<String, Chat>>>,
+}
+
+/// What was read of a chat so far. Its file only ever grows, and the window looks at it every few seconds.
+#[derive(Clone, Default)]
+struct Chat {
+    bytes: u64,
+    changed: Option<std::time::SystemTime>,
+    lines: u64,
+    rows: Arc<Vec<Message>>,
 }
 
 impl Home {
     pub fn at(dir: impl Into<PathBuf>) -> Home {
-        Home { dir: Arc::new(dir.into()), lock: Arc::new(Mutex::new(())) }
+        Home { dir: Arc::new(dir.into()), lock: Arc::default(), chats: Arc::default() }
     }
 
     /// BOT_HARNESS_HOME, or the place the system keeps for app data.
@@ -280,7 +290,7 @@ impl Home {
     pub fn add_message(&self, id: &str, role: Role, kind: Kind, text: &str, data: Value) -> Result<Message, String> {
         let path = self.bot_dir(id)?.join("messages.jsonl");
         let _guard = self.guard();
-        let seq = fs::read_to_string(&path).map(|t| t.lines().count()).unwrap_or(0) as u64 + 1;
+        let seq = self.chat(id).lines + 1;
         let data = match data {
             Value::Object(m) => m,
             _ => Map::new(),
@@ -291,9 +301,39 @@ impl Home {
     }
 
     pub fn messages(&self, id: &str, after: u64) -> Vec<Message> {
-        let Ok(dir) = self.bot_dir(id) else { return vec![] };
-        let text = fs::read_to_string(dir.join("messages.jsonl")).unwrap_or_default();
-        text.lines().filter_map(|l| serde_json::from_str::<Message>(l).ok()).filter(|m| m.seq > after).collect()
+        let rows = self.chat(id).rows;
+        rows[rows.partition_point(|m| m.seq <= after)..].to_vec()
+    }
+
+    /// The chat as it is on disk. Only what was added since the last look is read.
+    fn chat(&self, id: &str) -> Chat {
+        let Ok(path) = self.bot_dir(id).map(|d| d.join("messages.jsonl")) else { return Chat::default() };
+        let mut chats = self.chats.lock().unwrap_or_else(|e| e.into_inner());
+        let Ok(mut file) = fs::File::open(&path) else {
+            chats.remove(id);
+            return Chat::default();
+        };
+        let (size, changed) = file.metadata().map(|m| (m.len(), m.modified().ok())).unwrap_or_default();
+        let chat = chats.entry(id.into()).or_default();
+        if size == chat.bytes && changed == chat.changed {
+            return chat.clone();
+        }
+        if size <= chat.bytes { // not by this app: somebody wrote it anew
+            *chat = Chat::default();
+        }
+        let mut new = vec![];
+        if file.seek(io::SeekFrom::Start(chat.bytes)).and_then(|_| file.read_to_end(&mut new)).is_err() {
+            return chat.clone();
+        }
+        new.truncate(new.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1)); // a line that is being written comes with the next look
+        let rows = Arc::make_mut(&mut chat.rows);
+        for line in String::from_utf8_lossy(&new).lines() {
+            chat.lines += 1;
+            rows.extend(serde_json::from_str::<Message>(line).ok());
+        }
+        chat.bytes += new.len() as u64;
+        chat.changed = changed;
+        chat.clone()
     }
 
     /// How many bytes each bot's chat has on disk. Cheap enough to be asked every second.
@@ -304,9 +344,8 @@ impl Home {
 
     /// Number and time of the newest message, for the list of bots.
     pub fn last_message(&self, id: &str) -> (u64, String) {
-        let text = self.bot_dir(id).ok().and_then(|d| fs::read_to_string(d.join("messages.jsonl")).ok()).unwrap_or_default();
-        let ts = text.lines().next_back().and_then(|l| serde_json::from_str::<Message>(l).ok()).map(|m| m.ts).unwrap_or_default();
-        (text.lines().count() as u64, ts)
+        let chat = self.chat(id);
+        (chat.lines, chat.rows.last().map(|m| m.ts.clone()).unwrap_or_default())
     }
 
     /// What scripts remember between runs (cursors, ids they have handled).
